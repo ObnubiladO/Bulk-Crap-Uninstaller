@@ -159,8 +159,12 @@ namespace UninstallTools.Uninstaller
                 if (Finished)
                     return;
 
-                if (!IsRunning && CurrentStatus == UninstallStatus.Waiting)
+                if (!IsRunning && CurrentStatus is UninstallStatus.Waiting or UninstallStatus.Paused)
+                {
                     CurrentStatus = UninstallStatus.Skipped;
+                    Finished = true;
+                    return;
+                }
 
                 // Do not allow skipping of Msiexec uninstallers because they will hold up the rest of Msiexec uninstallers in the task
                 if (CurrentStatus == UninstallStatus.Uninstalling &&
@@ -488,6 +492,7 @@ namespace UninstallTools.Uninstaller
                 else
                 {
                     CurrentStatus = UninstallStatus.Completed;
+                    CurrentError = null;
                 }
 
                 if (retry && _canRetry)

@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 $out = Join-Path $root 'bin\package'
-$dest = Join-Path $root 'bin\release'
+$dest = Join-Path $root 'bin\distribution'
 if ((Test-Path $out) -or (Test-Path $dest)) { throw 'Use a fresh build directory.' }
 New-Item -ItemType Directory -Path $out,$dest | Out-Null
 $projects = 'BulkCrapUninstaller','BCU-console','OculusHelper','ScriptHelper','SteamHelper',

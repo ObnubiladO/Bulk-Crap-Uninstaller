@@ -64,7 +64,7 @@ namespace BulkCrapUninstaller.Forms
         {
             InitializeComponent();
 
-            Text += " - Bulk Crap Uninstaller";
+            Text += " - BCU Dark";
 
             Opacity = 0;
 
@@ -222,6 +222,7 @@ namespace BulkCrapUninstaller.Forms
             }
 
             label1.Text = Localisable.UninstallProgressWindow_TaskDoneNextStep;
+            progressBar1.Style = ProgressBarStyle.Continuous;
             progressBar1.Value = progressBar1.Maximum;
             buttonClose.Text = Buttons.ButtonClose;
             pictureBox1.Image = Resources.check;

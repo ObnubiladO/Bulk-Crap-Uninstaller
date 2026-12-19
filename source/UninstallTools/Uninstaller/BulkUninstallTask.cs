@@ -185,6 +185,9 @@ namespace UninstallTools.Uninstaller
                     }
                 }
 
+                if (Aborted)
+                    AllUninstallersList.ForEach(x => x.SkipWaiting(false));
+
                 if (AllUninstallersList.Any(x => x.CurrentStatus == UninstallStatus.Paused))
                 {
                     Thread.Sleep(100);

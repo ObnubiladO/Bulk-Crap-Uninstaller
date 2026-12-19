@@ -53,7 +53,7 @@ jobs:
     - name: Exercise helper in both themes from a portable extraction
       run: |
         $stage = "$PWD\bin\smoke"
-        [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\bin\release\BCU-Dark-Portable-x64.zip", $stage)
+        [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\bin\distribution\BCU-Dark-Portable-x64.zip", $stage)
         dotnet build validation/NativeDarkHelperCheck -c Release "-p:BcuOutputPath=$stage" -o $stage
         if ($LASTEXITCODE) { throw 'Harness build failed' }
         foreach ($theme in 'dark','light') {
@@ -64,6 +64,6 @@ jobs:
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: BCU-Dark-x64
-        path: bin/release/*
+        path: bin/distribution/*
         if-no-files-found: error
         compression-level: 0

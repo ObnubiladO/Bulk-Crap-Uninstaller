@@ -4,7 +4,7 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Requires disposable CI host' }
 $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{bd2701c8-212e-4559-b736-60a013658365}_is1'
 if (Test-Path -LiteralPath $key) { throw 'Existing installation' }
 $dir = Join-Path ([IO.Directory]::CreateTempSubdirectory('BCU Dark é ')).FullName 'Installed'
-$setup = (Resolve-Path 'bin/release/BCU-Dark-Setup-x64.exe').Path
+$setup = (Resolve-Path 'bin/distribution/BCU-Dark-Setup-x64.exe').Path
 function Invoke-SetupCheck([string]$File, [string]$Extra) {
     $proc = Start-Process -FilePath $File -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART $Extra" -WindowStyle Hidden -PassThru
     if (!$proc.WaitForExit(120000) -or $proc.ExitCode -ne 0) { throw "Failed $File, exit $($proc.ExitCode)" }

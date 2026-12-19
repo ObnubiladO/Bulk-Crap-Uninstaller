@@ -141,6 +141,9 @@ namespace BulkCrapUninstaller.Forms
                     {
                         processWaiterControl1.StopUpdating();
 
+                        // Coming back from options must not re-enable excluded applications.
+                        if (_previousPageNumber > 1) break;
+
                         var additionals = relatedUninstallerAdder1.GetResults();
                         var taskEntries = ConvertToTaskEntries(_selectedUninstallers.Concat(additionals));
                         taskEntries = SortTaskEntryList(taskEntries);
