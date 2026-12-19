@@ -29,6 +29,7 @@ namespace BulkCrapUninstaller.Forms
         public SettingsWindow()
         {
             InitializeComponent();
+            Text = Text.Replace("Bulk Crap Uninstaller", "BCU Dark").Replace("BCUninstaller", "BCU Dark");
             Theming.ButtonContrastAdapter.Attach(this);
             if (Theming.ThemeManager.IsEnabled)
             {

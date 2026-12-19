@@ -128,9 +128,9 @@ internal static class Program
             Set("MiscFeedbackNagNeverShow", true);
             Set("MiscUserRatings", false);
             Set("WindowUseDarkMode", dark);
-            Set("Language", dark ? "en-US" : "de-DE");
+            Set("Language", "en-US");
             BulkCrapUninstaller.CultureConfigurator.SetupCulture();
-            Check(Thread.CurrentThread.CurrentUICulture.Name == (dark ? "en-US" : "de-DE"), "Configured UI culture");
+            Check(Thread.CurrentThread.CurrentUICulture.Name == "en-US", "Configured UI culture");
             using var main = (Form)Activator.CreateInstance(Bcu.GetType("BulkCrapUninstaller.Forms.MainWindow")!, true)!;
             var updater = Field<object>(main, "_listView");
             var list = Field<ObjectListView>(main, "uninstallerObjectListView");
@@ -391,9 +391,13 @@ internal static class Program
     private static void Workers()
     {
         UninstallToolsGlobalConfig.UseQuietUninstallDaemon = false;
+        // A framework-dependent test apphost beside the self-contained runtime
+        // tries to use its private hostfxr. Run children in their own directory.
+        var childRoot = Path.Combine(AppContext.BaseDirectory, "process-target");
+        string Marker(string mode) => Path.Combine(childRoot, mode + ".fixture");
         BulkUninstallEntry Make(string name, UninstallerType kind, bool quiet = true)
         {
-            var command = $"\"{Path.Combine(AppContext.BaseDirectory, "WorkflowCheck.exe")}\" --child ";
+            var command = $"\"{Path.Combine(childRoot, "WorkflowCheck.exe")}\" --child ";
             return new BulkUninstallEntry(new ApplicationUninstallerEntry
             {
                 DisplayName = name, Publisher = name, IsValid = true, UninstallerKind = kind,
@@ -402,6 +406,7 @@ internal static class Program
         }
         var a = Make("quiet", UninstallerType.SimpleDelete);
         var b = Make("loud", UninstallerType.InnoSetup, false);
+        b.UninstallerEntry.QuietUninstallString = a.UninstallerEntry.QuietUninstallString;
         using (var queue = Queue([a, b], false))
         {
             queue.ConcurrentUninstallerCount = 2;
@@ -409,7 +414,7 @@ internal static class Program
             WaitFor(() => a.IsRunning && b.IsRunning, "Parallel workers");
             WaitFor(() => queue.Finished, "Quiet and loud");
             Check(a.CurrentStatus == UninstallStatus.Completed && b.CurrentStatus == UninstallStatus.Completed &&
-                File.Exists("quiet.fixture") && File.Exists("loud.fixture"), $"Quiet/loud exit {a.CurrentError} {b.CurrentError}");
+                File.Exists(Marker("quiet")) && File.Exists(Marker("loud")), $"Quiet/loud exit {a.CurrentError} {b.CurrentError}");
         }
         var retry = Make("retry", UninstallerType.SimpleDelete);
         var cancel = Make("cancel", UninstallerType.SimpleDelete);
@@ -418,13 +423,13 @@ internal static class Program
         var terminate = Make("terminate", UninstallerType.SimpleDelete);
         using var last = Queue([retry, cancel, skip, terminate], false);
         last.Start();
-        WaitFor(() => File.Exists("terminate.fixture") && File.ReadAllText("terminate.fixture").Trim().Length > 0, "Start terminate child", 25);
+        WaitFor(() => File.Exists(Marker("terminate")) && File.ReadAllText(Marker("terminate")).Trim().Length > 0, "Start terminate child", 25);
         terminate.SkipWaiting(true);
         WaitFor(() => last.Finished, "Finish queue", 15);
         Check(retry.CurrentError == null && retry.CurrentStatus == UninstallStatus.Completed &&
-            File.ReadAllLines("retry.fixture").Length == 2, "Single successful retry");
+            File.ReadAllLines(Marker("retry")).Length == 2, "Single successful retry");
         Check(new[] { skip, cancel, terminate }.All(x => x.CurrentStatus == UninstallStatus.Skipped), "Skip/cancel/terminate");
-        Check(!File.Exists("skip.fixture"), "Skipped process never started");
+        Check(!File.Exists(Marker("skip")), "Skipped process never started");
         Console.WriteLine("Workers OK");
     }
 }

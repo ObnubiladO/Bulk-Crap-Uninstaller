@@ -181,14 +181,14 @@ namespace BulkCrapUninstaller.Forms
             {
                 timer1.Enabled = false;
 
-                if (_pageNumber == _pages.Length)
+                if (_pageNumber == _pages.Length - 1)
                     buttonFinish.Focus();
             }
         }
 
         private void UpdateScrollPosition()
         {
-            labelProgress.Text = $"{_pageNumber + 1} / {_pages.Length + 1}";
+            labelProgress.Text = $"{_pageNumber + 1} / {_pages.Length}";
 
             _targetXPos = _pageNumber * _pageWidth;
 

@@ -295,12 +295,14 @@ namespace UninstallTools.Uninstaller
             {
                 var processSnapshot = Process.GetProcesses().Select(x => x.Id).ToArray();
 
-                using (var uninstaller = UninstallerEntry.RunUninstaller(options.PreferQuiet, options.Simulate, _canRetry))
+                // Honor per-row choices and the explicit "retry with UI" action.
+                var quiet = IsSilentPossible && UninstallerEntry.QuietUninstallPossible;
+                using (var uninstaller = UninstallerEntry.RunUninstaller(quiet, options.Simulate, _canRetry))
                 {
                     // Can be null during simulation
                     if (uninstaller == null) return;
 
-                    if (options.PreferQuiet && UninstallerEntry.QuietUninstallPossible)
+                    if (quiet)
                     {
                         try
                         {
@@ -312,8 +314,7 @@ namespace UninstallTools.Uninstaller
                         }
                     }
 
-                    var checkCounters = options.PreferQuiet && options.AutoKillStuckQuiet &&
-                                        UninstallerEntry.QuietUninstallPossible;
+                    var checkCounters = quiet && options.AutoKillStuckQuiet;
 
                     var watchedProcesses = new List<Process> { uninstaller };
                     int[] previousWatchedProcessIds = { };
@@ -449,7 +450,7 @@ namespace UninstallTools.Uninstaller
                                         throw new Exception("0x80070032 - This app is part of Windows and cannot be uninstalled on a per-user basis.");
 
                                     default:
-                                        if (options.RetryFailedQuiet || (UninstallerEntry.UninstallerKind == UninstallerType.Nsis && !options.PreferQuiet))
+                                        if ((quiet && options.RetryFailedQuiet) || (UninstallerEntry.UninstallerKind == UninstallerType.Nsis && !quiet))
                                             retry = true;
                                         throw new IOException(Localisation.UninstallError_UninstallerReturnedCode + exitVar);
                                 }

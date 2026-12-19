@@ -318,7 +318,7 @@ Return codes:
             }
 
             Console.WriteLine(@"Setting-up for the uninstall task...");
-            var targets = apps.Select(a => new BulkUninstallEntry(a, a.QuietUninstallPossible, UninstallStatus.Waiting))
+            var targets = apps.Select(a => new BulkUninstallEntry(a, isQuiet && a.QuietUninstallPossible, UninstallStatus.Waiting))
                 .ToList();
             var task = UninstallManager.CreateBulkUninstallTask(targets,
                 new BulkUninstallConfiguration(false, isQuiet, isDryRun, true, true));

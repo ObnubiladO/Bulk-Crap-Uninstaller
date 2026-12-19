@@ -213,7 +213,7 @@ namespace BulkCrapUninstaller.Forms
             if (_walkAwayBox != null && _walkAwayBox.Visible)
                 _walkAwayBox.Close();
 
-            if (!_currentTargetStatus.Aborted && _currentTargetStatus.Configuration.PreferQuiet)
+            if (!_currentTargetStatus.Aborted)
             {
                 var failedSilent = _currentTargetStatus.AllUninstallersList
                     .Where(x => x.CurrentStatus == UninstallStatus.Failed && x.IsSilentPossible).ToList();
