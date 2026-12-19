@@ -250,4 +250,7 @@ Utilize caminhos de diretório completos, um caminho por linha. Caminhos inváli
   <metadata name="$this.Localizable" type="System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
     <value>True</value>
   </metadata>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Usar modo escuro (é necessário reiniciar)</value>
+  </data>
 </root>

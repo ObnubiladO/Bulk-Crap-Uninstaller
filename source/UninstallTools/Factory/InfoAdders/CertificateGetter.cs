@@ -48,7 +48,11 @@ namespace UninstallTools.Factory.InfoAdders
             {
                 try
                 {
-                    return new X509Certificate2(candidate);
+                    // The input is a signed PE, not a certificate file accepted by X509CertificateLoader.
+#pragma warning disable SYSLIB0057
+                    using var signer = X509Certificate.CreateFromSignedFile(candidate);
+#pragma warning restore SYSLIB0057
+                    return X509CertificateLoader.LoadCertificate(signer.GetRawCertData());
                 }
                 catch
                 {

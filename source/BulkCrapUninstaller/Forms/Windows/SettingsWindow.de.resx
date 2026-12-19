@@ -288,4 +288,7 @@ Verwenden Sie vollständige Verzeichnispfade, ein Pfad pro Zeile. Ungültige Pfa
   <data name="checkBoxScoop.Text" xml:space="preserve">
     <value>Scoop</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Dunklen Modus verwenden (Neustart erforderlich)</value>
+  </data>
 </root>

@@ -290,4 +290,7 @@ Använd fullständiga sökvägar, en sökväg per rad. Ogiltiga sökvägar och i
   <data name="$this.Text" xml:space="preserve">
     <value>Bulk Crap Uninstaller Inställningar</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Använd mörkt läge (omstart krävs)</value>
+  </data>
 </root>

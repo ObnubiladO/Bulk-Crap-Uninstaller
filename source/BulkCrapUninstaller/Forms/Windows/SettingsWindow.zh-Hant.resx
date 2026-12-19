@@ -291,4 +291,7 @@ D:\applications)。BCU將使用這些資料夾來搜尋移除殘留問題、未�
   <data name="$this.Text" xml:space="preserve">
     <value>Bulk Crap Uninstaller設定</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>使用深色模式（需要重新啟動）</value>
+  </data>
 </root>

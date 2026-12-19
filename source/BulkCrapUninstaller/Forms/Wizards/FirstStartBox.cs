@@ -58,7 +58,9 @@ namespace BulkCrapUninstaller.Forms
             _settings.BindControl(checkBoxOrphans, x => x.AdvancedDisplayOrphans, this);
 
             // Network
-            _settings.BindControl(checkBoxSendStats, x => x.MiscSendStatistics, this);
+            checkBoxSendStats.Visible = false;
+            p4netDesc2.Visible = p4netDesc3.Visible = p4netDesc4.Visible = false;
+            p4netErrors.Visible = p4netUsageAdd.Visible = false;
             _settings.BindControl(checkBoxUpdateSearch, x => x.MiscCheckForUpdates, this);
             _settings.BindControl(checkBoxRatings, x => x.MiscUserRatings, this);
 
@@ -220,7 +222,7 @@ namespace BulkCrapUninstaller.Forms
         private void buttonMore_Click(object sender, EventArgs e)
         {
             using (var sw = new SettingsWindow())
-                sw.ShowDialog(this);
+                sw.ShowSettings(this);
 
             DialogResult = DialogResult.None;
         }

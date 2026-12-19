@@ -7,7 +7,6 @@ using System;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
-using System.Threading;
 using System.Windows.Forms;
 using BrightIdeasSoftware;
 using BulkCrapUninstaller.Forms;
@@ -15,49 +14,27 @@ using BulkCrapUninstaller.Properties;
 using Klocman.Binding.Settings;
 using Klocman.Forms.Tools;
 using Klocman.Resources;
-using Klocman.Tools;
 using UninstallTools;
 
 namespace BulkCrapUninstaller.Functions.Ratings
 {
     internal class RatingManagerWrapper
     {
-        private readonly UninstallerRatingManager _ratingManager = new(Settings.Default.MiscUserId);
+        private readonly UninstallerRatingManager _ratingManager = new();
 
 
         private readonly SettingBinder<Settings> _settings = Settings.Default.SettingBinder;
         
-        /// <summary>
-        /// Upload or discard user ratings based on current settings.
-        /// </summary>
         public void ProcessGatheredRatings()
         {
-            if (_settings.Settings.MiscUserRatings)
+            if (!_settings.Settings.MiscUserRatings) return;
+            try
             {
-                new Thread(() =>
-                {
-                    try
-                    {
-                        _ratingManager.UploadRatings();
-                    }
-                    catch
-                    {
-                        //TODO: Handle this better?
-                    }
-                    try
-                    {
-                        _ratingManager.SerializeCache(Program.AssemblyLocation);
-                    }
-                    catch
-                    {
-                        FlushRatings();
-                    }
-                })
-                { IsBackground = false, Name = "ProcessRatingDispose_Thread" }.Start();
+                _ratingManager.SerializeCache(Program.AssemblyLocation);
             }
-            else
+            catch (Exception ex)
             {
-                FlushRatings();
+                PremadeDialogs.GenericError(ex);
             }
         }
 
@@ -78,8 +55,7 @@ namespace BulkCrapUninstaller.Functions.Ratings
                 var model = x as ApplicationUninstallerEntry;
 
                 if (!_settings.Settings.MiscUserRatings
-                    || string.IsNullOrEmpty(model?.RatingId)
-                    || _ratingManager.RemoteRatingCount <= 0)
+                    || string.IsNullOrEmpty(model?.RatingId))
                     return Localisable.NotAvailable;
 
                 var rating = _ratingManager.GetRating(model.RatingId);
@@ -133,60 +109,20 @@ namespace BulkCrapUninstaller.Functions.Ratings
 
         public void InitializeRatings()
         {
-            if (_settings.Settings.MiscUserRatings)
-            {
-                new Thread(() =>
-                {
-                    try
-                    {
-                        _ratingManager.DeserializeCache(Program.AssemblyLocation);
-                    }
-                    catch (Exception ex)
-                    {
-                        FlushRatings();
-                        PremadeDialogs.GenericError(ex);
-                    }
-
-                    // If _ratingManager has no ratings it means that deserialization failed so we need to fetch from db
-                    // Otherwise fetch at most every few hours, unless user manually clears the cache
-                    if (_ratingManager.RemoteRatingCount > 0 &&
-                        (DateTime.Now - _settings.Settings.MiscRatingCacheDate).Duration() < _settings.Settings._CacheUpdateRate)
-                        return;
-
-                    if (!WindowsTools.IsNetworkAvailable())
-                        return;
-
-                    try
-                    {
-                        _ratingManager.FetchRatings();
-                        _settings.Settings.MiscRatingCacheDate = DateTime.Now;
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine(ex);
-                    }
-                })
-                { IsBackground = false, Name = "ProcessRatingInit_Thread" }.Start();
-            }
-            else
-            {
-                FlushRatings();
-            }
-        }
-
-        private void FlushRatings()
-        {
             try
             {
-                _ratingManager.ClearRatings();
-                UninstallerRatingManager.DeleteCache(Program.AssemblyLocation);
+                if (_settings.Settings.MiscUserRatings)
+                    _ratingManager.DeserializeCache(Program.AssemblyLocation);
+                else
+                {
+                    _ratingManager.ClearRatings();
+                    UninstallerRatingManager.DeleteCache(Program.AssemblyLocation);
+                }
             }
-            catch
+            catch (Exception ex)
             {
-                //Ignore errors, the cashe won't be accessed anyways
+                PremadeDialogs.GenericError(ex);
             }
-
-            _settings.Settings.MiscRatingCacheDate = DateTime.MinValue;
         }
     }
 }

@@ -270,4 +270,7 @@
   <data name="checkBoxChoco.Text" xml:space="preserve">
     <value>Chocolatey</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>استخدام الوضع الداكن (يتطلب إعادة التشغيل)</value>
+  </data>
 </root>

@@ -291,4 +291,7 @@ I percorsi non validi e non esistenti saranno ignorati.</value>
   <data name="label3.Text" xml:space="preserve">
     <value>Doppio clic nell'elenco delle applicazioni</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Usa modalità scura (richiede il riavvio)</value>
+  </data>
 </root>

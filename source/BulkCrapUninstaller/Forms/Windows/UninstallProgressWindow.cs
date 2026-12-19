@@ -305,7 +305,7 @@ namespace BulkCrapUninstaller.Forms
             using (var sw = new SettingsWindow())
             {
                 sw.OpenedTab = 1;
-                sw.ShowDialog();
+                sw.ShowSettings(this);
             }
 
             _currentTargetStatus.OneLoudLimit = _settings.Settings.UninstallConcurrentOneLoud;

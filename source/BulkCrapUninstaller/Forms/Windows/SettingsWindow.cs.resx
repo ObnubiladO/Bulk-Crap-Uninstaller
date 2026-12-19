@@ -273,4 +273,7 @@ Použít celou cestu ke složce, jedna cesta na řádek. Neplatné cesty a neexi
   <metadata name="$this.Localizable" type="System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
     <value>True</value>
   </metadata>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Použít tmavý režim (vyžaduje restart)</value>
+  </data>
 </root>

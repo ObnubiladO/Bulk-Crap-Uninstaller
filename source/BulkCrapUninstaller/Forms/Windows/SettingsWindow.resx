@@ -635,7 +635,7 @@
     <value>2</value>
   </data>
   <data name="checkBoxRatings.Text" xml:space="preserve">
-    <value>Enable user ratings of applications</value>
+    <value>Enable local application ratings</value>
   </data>
   <data name="&gt;&gt;checkBoxRatings.Name" xml:space="preserve">
     <value>checkBoxRatings</value>

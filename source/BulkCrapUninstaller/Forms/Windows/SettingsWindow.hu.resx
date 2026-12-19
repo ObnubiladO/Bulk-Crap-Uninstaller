@@ -290,4 +290,7 @@ Soronként egy teljes elérési útvonalat adjon meg. Az érvénytelen útvonala
   <data name="groupBox3.Text" xml:space="preserve">
     <value>Hálózat</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Sötét mód használata (újraindítás szükséges)</value>
+  </data>
 </root>

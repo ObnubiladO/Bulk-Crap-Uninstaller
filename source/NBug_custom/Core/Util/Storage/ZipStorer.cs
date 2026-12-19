@@ -605,7 +605,7 @@ namespace NBug.Core.Util.Storage
             // check signature
             var signature = new byte[4];
             ZipFileStream.Seek(_zfe.HeaderOffset, SeekOrigin.Begin);
-            ZipFileStream.Read(signature, 0, 4);
+            ZipFileStream.ReadExactly(signature, 0, 4);
             if (BitConverter.ToUInt32(signature, 0) != 0x04034b50)
             {
                 return false;
@@ -633,6 +633,7 @@ namespace NBug.Core.Util.Storage
             while (bytesPending > 0)
             {
                 var bytesRead = inStream.Read(buffer, 0, (int) Math.Min(bytesPending, buffer.Length));
+                if (bytesRead == 0) throw new EndOfStreamException();
                 _stream.Write(buffer, 0, bytesRead);
                 bytesPending -= (uint) bytesRead;
             }
@@ -772,9 +773,9 @@ namespace NBug.Core.Util.Storage
             var buffer = new byte[2];
 
             ZipFileStream.Seek(_headerOffset + 26, SeekOrigin.Begin);
-            ZipFileStream.Read(buffer, 0, 2);
+            ZipFileStream.ReadExactly(buffer, 0, 2);
             var filenameSize = BitConverter.ToUInt16(buffer, 0);
-            ZipFileStream.Read(buffer, 0, 2);
+            ZipFileStream.ReadExactly(buffer, 0, 2);
             var extraSize = BitConverter.ToUInt16(buffer, 0);
 
             return (uint) (30 + filenameSize + extraSize + _headerOffset);
@@ -857,7 +858,7 @@ namespace NBug.Core.Util.Storage
                         ExistingFiles = entries;
                         CentralDirImage = new byte[centralSize];
                         ZipFileStream.Seek(centralDirOffset, SeekOrigin.Begin);
-                        ZipFileStream.Read(CentralDirImage, 0, centralSize);
+                        ZipFileStream.ReadExactly(CentralDirImage, 0, centralSize);
 
                         // Leave the pointer at the begining of central dir, to append new files
                         ZipFileStream.Seek(centralDirOffset, SeekOrigin.Begin);

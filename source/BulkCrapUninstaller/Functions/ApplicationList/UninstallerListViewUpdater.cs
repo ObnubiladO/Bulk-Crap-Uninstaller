@@ -89,12 +89,8 @@ namespace BulkCrapUninstaller.Functions.ApplicationList
             }
         }
 
-        /// <summary>
-        /// Faster than SelectedUninstallers.Count()
-        /// </summary>
-        public int SelectedUninstallerCount => _listView.ListView.CheckBoxes
-            ? _listView.CheckedObjects.Count
-            : _listView.SelectedObjects.Count;
+        // A filter can hide checked rows that are still part of the command.
+        public int SelectedUninstallerCount => SelectedUninstallers.Count();
 
         public IEnumerable<ApplicationUninstallerEntry> SelectedUninstallers => _listView.ListView.CheckBoxes
             ? _listView.ListView.GetAllObjectsWithMappedCheckState(CheckState.Checked).Cast<ApplicationUninstallerEntry>().Where(e => e != null && AllUninstallers.Contains(e))
@@ -140,16 +136,6 @@ namespace BulkCrapUninstaller.Functions.ApplicationList
         public FileSize GetFilteredSize()
         {
             return FilteredUninstallers.Select(x => x.EstimatedSize).DefaultIfEmpty(FileSize.Empty)
-                .Aggregate((size1, size2) => size1 + size2);
-        }
-
-        /// <summary>
-        /// Get total size of selected uninstallers
-        /// </summary>
-        /// <returns></returns>
-        public FileSize GetSelectedSize()
-        {
-            return SelectedUninstallers.Select(x => x.EstimatedSize).DefaultIfEmpty(FileSize.Empty)
                 .Aggregate((size1, size2) => size1 + size2);
         }
 

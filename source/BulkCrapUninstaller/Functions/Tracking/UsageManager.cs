@@ -76,10 +76,6 @@ namespace BulkCrapUninstaller.Functions.Tracking
             }
         }
 
-        /// <summary>
-        ///     Object used to send the usage data.
-        /// </summary>
-        public static DatabaseStatSender DataSender { get; set; }
 
         /// <summary>
         ///     Finish tracking data and save results to the hard drive
@@ -119,19 +115,6 @@ namespace BulkCrapUninstaller.Functions.Tracking
             }
         }
 
-        /// <summary>
-        ///     Send usage data specified mail address
-        /// </summary>
-        public static void SendUsageData()
-        {
-            if (DataSender == null)
-                throw new InvalidOperationException("DataSender must be set before sending data");
-
-            lock (OperationLock)
-            {
-                DataSender.SendData(CurrentData.ToString(SaveOptions.DisableFormatting));
-            }
-        }
 
         internal static void UsageTrackerDestructionCallback(UsageTracker tracker)
         {

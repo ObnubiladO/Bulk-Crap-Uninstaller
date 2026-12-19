@@ -291,4 +291,7 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Bulk Crap Uninstaller 設定</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>ダーク モードを使用する (再起動が必要)</value>
+  </data>
 </root>

@@ -95,13 +95,13 @@ namespace BulkCrapUninstaller.Forms
         {
             using (var settingsW = new SettingsWindow())
             {
-                settingsW.ShowDialog();
+                settingsW.ShowSettings(this);
             }
         }
 
         private void button6_Click(object sender, EventArgs e)
         {
-            UsageManager.SendUsageData();
+            MessageBox.Show("BCU Dark does not upload usage data.");
         }
 
         private void button7_Click(object sender, EventArgs e)
@@ -160,13 +160,11 @@ namespace BulkCrapUninstaller.Forms
 
         private void TestCrashBackgroundThread(object sender, EventArgs e)
         {
-            NBug.Settings.ReleaseMode = false;
             new Thread(() => throw new ArgumentException("TestCrashBackgroundThread", new IOException("Inner exception"))).Start();
         }
 
         private void TestCrashUiThread(object sender, EventArgs e)
         {
-            NBug.Settings.ReleaseMode = false;
             throw new ArgumentException("TestCrashUiThread", new IOException("Inner exception"));
         }
 

@@ -290,4 +290,7 @@ Use caminhos de diretório completo, um caminho por linha. Caminhos inválidos e
   <data name="groupBox3.Text" xml:space="preserve">
     <value>Rede</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Usar modo escuro (requer reinicialização)</value>
+  </data>
 </root>

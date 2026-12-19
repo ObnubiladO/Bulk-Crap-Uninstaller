@@ -213,7 +213,6 @@ namespace BulkCrapUninstaller.Forms
             resources.ApplyResources(checkBoxDarkMode, "checkBoxDarkMode");
             checkBoxDarkMode.Name = "checkBoxDarkMode";
             checkBoxDarkMode.UseVisualStyleBackColor = true;
-            checkBoxDarkMode.CheckedChanged += checkBoxDarkMode_CheckedChanged;
             //
             // checkBoxDpiaware
             // 
@@ -450,7 +449,6 @@ namespace BulkCrapUninstaller.Forms
             button2.DialogResult = DialogResult.Cancel;
             button2.Name = "button2";
             button2.UseVisualStyleBackColor = true;
-            button2.Click += button2_Click;
             // 
             // tabControl
             // 

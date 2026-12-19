@@ -3,8 +3,8 @@
 		<OutputType>WinExe</OutputType>
 		<AssemblyName>BCUninstaller</AssemblyName>
 		
-		<Product>Bulk Crap Uninstaller</Product>
-		<AssemblyTitle>Remove large amounts of unwanted applications quickly</AssemblyTitle>
+		<Product>BCU Dark</Product>
+		<AssemblyTitle>BCU Dark</AssemblyTitle>
 
 		<ApplicationIcon>Resources\logo.ico</ApplicationIcon>
 		<StartupObject>BulkCrapUninstaller.EntryPoint</StartupObject>
@@ -37,10 +37,6 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
 		</Content>
-		<Content Include="CleanLogs.bat">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Visible>False</Visible>
-		</Content>
 		<None Update="Resources\MicrosoftProgram_Install_and_Uninstall.meta.diagcab">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
@@ -49,7 +45,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\KlocTools\KlocTools.csproj" />
-		<ProjectReference Include="..\NBug_custom\NBug.csproj" />
 		<ProjectReference Include="..\NetSettingBinder\NetSettingBinder.csproj" />
 		<ProjectReference Include="..\ObjectListView\ObjectListView.csproj" />
 		<ProjectReference Include="..\PortableSettingsProvider\PortableSettingsProvider.csproj" />
@@ -62,7 +57,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.VisualBasic" Version="10.3.0" />
 	</ItemGroup>
 
 	<ItemGroup>

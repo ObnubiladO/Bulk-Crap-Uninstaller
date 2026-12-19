@@ -292,4 +292,7 @@ Gebruik volledige map paden, één pad per regel. Ongeldige paden en niet bestaa
   <data name="checkBoxScoop.Text" xml:space="preserve">
     <value>Scoop</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Donkere modus gebruiken (herstart vereist)</value>
+  </data>
 </root>

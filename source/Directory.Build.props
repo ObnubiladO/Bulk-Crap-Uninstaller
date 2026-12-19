@@ -1,6 +1,6 @@
 <Project>
 	<PropertyGroup>
-		<Version>6.3</Version>
+		<Version>6.3.1</Version>
 
 		<Authors>https://github.com/Klocman/Bulk-Crap-Uninstaller</Authors>
 		<Copyright>Copyright Apache-2.0 © 2026</Copyright>
@@ -31,7 +31,7 @@
 		<SelfContained>false</SelfContained>
 	</PropertyGroup>
 	
-	<Import Project="HelperTools\HelperTools.projitems" Label="Shared" />
+	<Import Condition="'$(MSBuildProjectName)' != 'BulkCrapUninstallerTests'" Project="HelperTools\HelperTools.projitems" Label="Shared" />
 
 	<PropertyGroup Condition=" '$(Platform)' == 'AnyCPU' ">
 		<RuntimeIdentifier></RuntimeIdentifier>

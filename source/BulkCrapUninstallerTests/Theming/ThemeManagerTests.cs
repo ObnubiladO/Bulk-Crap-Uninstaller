@@ -6,7 +6,7 @@ namespace BulkCrapUninstallerTests.Theming
     [TestClass]
     public class ThemeManagerTests
     {
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(false, false, false)]
         [DataRow(false, true, false)]
         [DataRow(true, false, true)]

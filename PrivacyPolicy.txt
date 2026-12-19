@@ -1,20 +1,15 @@
-BCUninstaller by Marcin Szeniak collects the following information:
-- Anonymous usage statistics
-- Anonymous error reports
-- User-selected application ratings
+BCU Dark
 
-All collected information is not personally identifiable, and does not include any sensitive information.
+Application ratings are stored locally in BCUDark.Ratings.json. Disabling
+ratings removes that file. Settings, caches and logs can contain local paths
+and application names. Review these files before sharing them or moving a
+portable copy. Uninstalling the program can leave user-created data behind.
 
-During first start of BCU an user ID is generated to help keep track of application ratings and usage statistics. It can be freely changed and is not guaranteed to be unique.
+BCU Dark does not upload ratings, crash reports or usage statistics to the
+upstream project. Automatic update checks are off by default. When you
+enable them or manually check for updates, BCU Dark requests the latest
+release page of the fork on GitHub.
 
-Marcin Szeniak collects this information in order to provide the following benefits:
-- Improve BCUninstaller
-- Provide overall application ratings
-- Help plan future features and/or applications
-
-Marcin Szeniak shares this information with the following parties:
-- No one
-
-User-selected application ratings are used to generate overall application ratings, which are visible to all users.
-
-This policy is subject to change without notice. Please check this page for the latest privacy policy. If you disagree with this policy, please discontinue use of the application.
+Internet access can also result from following links, using online lookup
+features, Windows certificate validation or running third-party uninstallers.
+Those services and programs follow their own privacy policies.

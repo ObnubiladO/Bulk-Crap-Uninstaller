@@ -20,7 +20,8 @@ namespace BulkCrapUninstaller.Forms
     public partial class SettingsWindow : Form
     {
         private readonly SettingBinder<Settings> _settings = Settings.Default.SettingBinder;
-        private bool _restartNeeded;
+        private bool _initialDarkMode;
+        private string _initialLanguage;
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int OpenedTab { get { return tabControl.SelectedIndex; } set { tabControl.SelectedIndex = value; } }
@@ -48,7 +49,7 @@ namespace BulkCrapUninstaller.Forms
             _settings.BindControl(checkBoxShowAllBadJunk, x => x.MessagesShowAllBadJunk, this);
             _settings.BindControl(checkBoxNeverFeedback, x => x.MiscFeedbackNagNeverShow, this);
             _settings.BindControl(checkBoxUpdateSearch, x => x.MiscCheckForUpdates, this);
-            _settings.BindControl(checkBoxSendStats, x => x.MiscSendStatistics, this);
+            checkBoxSendStats.Visible = false;
             _settings.BindControl(checkBoxAutoLoad, x => x.MiscAutoLoadDefaultList, this);
             _settings.BindControl(checkBoxRatings, x => x.MiscUserRatings, this);
             _settings.BindControl(checkBoxColorblind, x => x.MiscColorblind, this);
@@ -106,17 +107,20 @@ namespace BulkCrapUninstaller.Forms
 
             _settings.SendUpdates(this);
 
-            _restartNeeded = false;
+            _initialDarkMode = _settings.Settings.WindowUseDarkMode;
+            _initialLanguage = _settings.Settings.Language;
         }
 
-        private void button2_Click(object sender, EventArgs e)
+        internal void ShowSettings(Form owner)
         {
-            Close();
+            ShowDialog(owner);
 
-            if (_restartNeeded && MessageBoxes.RestartNeededForSettingChangeQuestion())
-            {
+            // Never interrupt an uninstall. Changes made from Progress take
+            // effect on the next launch.
+            if (owner is UninstallProgressWindow || owner.IsDisposed) return;
+            if ((_initialDarkMode != _settings.Settings.WindowUseDarkMode ||
+                 _initialLanguage != _settings.Settings.Language) && MessageBoxes.RestartNeededForSettingChangeQuestion())
                 EntryPoint.Restart();
-            }
         }
 
         private void checkBoxEnableExternal_CheckedChanged(object sender, EventArgs e)
@@ -124,11 +128,6 @@ namespace BulkCrapUninstaller.Forms
             splitContainer1.Enabled = checkBoxEnableExternal.Checked;
             //textBoxPreUninstall.Enabled = checkBoxEnableExternal.Checked;
             //textBoxPostUninstall.Enabled = checkBoxEnableExternal.Checked;
-        }
-
-        private void checkBoxDarkMode_CheckedChanged(object sender, EventArgs e)
-        {
-            _restartNeeded = true;
         }
 
         private void comboBoxJunk_SelectedIndexChanged(object sender, EventArgs e)
@@ -144,12 +143,10 @@ namespace BulkCrapUninstaller.Forms
             if (comboBoxLanguage.SelectedItem is ComboBoxWrapper<CultureInfo> wrapper)
             {
                 _settings.Settings.Language = wrapper.WrappedObject.Name;
-                _restartNeeded = true;
             }
             else if (comboBoxLanguage.SelectedItem is string)
             {
                 _settings.Settings.Language = string.Empty;
-                _restartNeeded = true;
             }
         }
 

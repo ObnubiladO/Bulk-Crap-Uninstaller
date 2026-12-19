@@ -1,3 +1,9 @@
+BCU Dark is an independent fork of Bulk Crap Uninstaller 6.3.
+The fork modifies the .NET runtime target, Windows UI and theming, helper
+behavior, local settings, network features, update checks, tests and packaging.
+Report issues with this build at https://github.com/ObnubiladO/Bulk-Crap-Uninstaller/issues
+Original project notice follows.
+
 Bulk Crap Uninstaller is a free open-source project hosted on GitHub. Marcin Szeniak is the project manager and lead developer.
 The official project is hosted at https://github.com/Klocman/Bulk-Crap-Uninstaller
 

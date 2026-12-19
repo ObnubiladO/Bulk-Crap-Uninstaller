@@ -24,15 +24,13 @@ namespace BulkCrapUninstaller
 {
     internal static class EntryPoint
     {
-        public static bool IsRestarting { get; internal set; }
-
-        private const string MUTEX_NAME = @"Global\BCU-singleinstance";
-        private static Mutex _mutex;
+        private const string MutexName = @"Global\BCUDark-singleinstance";
+        private static bool _restartRequested;
 
         [STAThread]
         public static void Main(string[] args)
         {
-            NBugConfigurator.SetupNBug();
+            Application.ThreadException += (_, e) => PremadeDialogs.GenericError(e.Exception);
 
             using (LogWriter.StartLogging())
             {
@@ -45,19 +43,18 @@ namespace BulkCrapUninstaller
                     Console.WriteLine(ex);
                 }
 
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.EnableVisualStyles();
+
+                using var mutex = new Mutex(true, MutexName, out var createdNew);
+                if (!createdNew)
+                {
+                    HandleBeingSecondInstance();
+                    return;
+                }
+
                 try
                 {
-                    Application.SetCompatibleTextRenderingDefault(false);
-                    Application.EnableVisualStyles();
-
-                    _mutex = new Mutex(true, MUTEX_NAME, out var createdNew);
-                    if (!createdNew)
-                    {
-                        _mutex.Dispose();
-                        HandleBeingSecondInstance();
-                        return;
-                    }
-
                     SetupDependancies();
                     Theming.ThemeManager.Initialize(Properties.Settings.Default.WindowUseDarkMode);
 
@@ -74,22 +71,24 @@ namespace BulkCrapUninstaller
                 }
                 finally
                 {
-                    ProcessShutdown();
+                    mutex.ReleaseMutex();
                 }
             }
-        }
 
-        private static void ProcessShutdown()
-        {
-            if (!IsRestarting && !_mutex.SafeWaitHandle.IsClosed)
-                _mutex.ReleaseMutex();
-            _mutex.Dispose();
-            // If running as portable, delete any leftovers from the system
-            if (!IsRestarting && !Program.IsInstalled && !Program.EnableDebug)
-                Program.StartLogCleaner();
+            // The UI thread has returned from Application.Run. Settings and logs
+            // have finished saving and the single-instance handle is closed.
+            if (_restartRequested) Relaunch();
         }
 
         public static void Restart()
+        {
+            if (_restartRequested || Application.OpenForms.OfType<UninstallProgressWindow>().Any()) return;
+            var closing = new System.ComponentModel.CancelEventArgs();
+            Application.Exit(closing);
+            _restartRequested = !closing.Cancel;
+        }
+
+        private static void Relaunch()
         {
             try
             {
@@ -105,17 +104,11 @@ namespace BulkCrapUninstaller
                 foreach (var argument in Environment.GetCommandLineArgs().Skip(1))
                     restartInfo.ArgumentList.Add(argument);
 
-                IsRestarting = true;
-
-                _mutex.ReleaseMutex();
-                _mutex.Dispose();
-                Application.Exit();
                 Process.Start(restartInfo);
             }
             catch (Exception ex)
             {
                 PremadeDialogs.GenericError(ex);
-                IsRestarting = false;
             }
         }
 
@@ -131,7 +124,8 @@ namespace BulkCrapUninstaller
                 {
                     try
                     {
-                        return string.Equals(x.MainModule!.FileName, location, StringComparison.OrdinalIgnoreCase);
+                        return x.Id != Environment.ProcessId && x.MainWindowHandle != IntPtr.Zero
+                            && string.Equals(x.MainModule!.FileName, location, StringComparison.OrdinalIgnoreCase);
                     }
                     catch
                     {
@@ -143,7 +137,7 @@ namespace BulkCrapUninstaller
                 {
                     try
                     {
-                        NativeMethods.SetForegroundWindow(otherBcu.MainWindowHandle.ToInt32());
+                        NativeMethods.SetForegroundWindow(mainWind.Value);
                     }
                     catch (Exception ex)
                     {
@@ -152,7 +146,7 @@ namespace BulkCrapUninstaller
                 }
                 else
                 {
-                    CustomMessageBox.ShowDialog(null, new CmbBasicSettings("BCUninstaller is already running", "BCUninstaller is already running", "You can start only one instance of BCUninstaller. Close previous instances and try again. If you don't see the BCUninstaller window or it's not responding, try closing it with Task Manager.", DrawingTools.ExtractAssociatedIcon(location), "OK"));
+                    CustomMessageBox.ShowDialog(null, new CmbBasicSettings("BCU Dark is already running", "BCU Dark is already running", "You can start only one instance of BCU Dark. Close previous instances and try again. If you don't see the BCU Dark window or it's not responding, try closing it with Task Manager.", DrawingTools.ExtractAssociatedIcon(location), "OK"));
                 }
             }
             catch (Exception ex)
@@ -164,7 +158,7 @@ namespace BulkCrapUninstaller
         private static class NativeMethods
         {
             [DllImport("user32.dll")]
-            public static extern int SetForegroundWindow(int hwnd);
+            public static extern bool SetForegroundWindow(IntPtr hwnd);
         }
 
         private static void SetupDependancies()

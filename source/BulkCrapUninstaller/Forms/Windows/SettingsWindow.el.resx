@@ -290,4 +290,7 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Ρυθμίσεις του Bulk Crap Uninstaller</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Χρήση σκούρας λειτουργίας (απαιτείται επανεκκίνηση)</value>
+  </data>
 </root>

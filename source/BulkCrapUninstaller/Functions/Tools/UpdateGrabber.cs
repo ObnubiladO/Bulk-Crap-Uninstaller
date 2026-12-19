@@ -56,15 +56,10 @@ namespace BulkCrapUninstaller.Functions.Tools
             {
                 try
                 {
-                    // Prevent log cleaner from running in portable builds
-                    //EntryPoint.IsRestarting = true;
-
                     Process.Start(new ProcessStartInfo(LatestReleaseUrl) { UseShellExecute = true });
                 }
                 catch (Exception ex)
                 {
-                    EntryPoint.IsRestarting = false;
-
                     Console.WriteLine(ex);
                     MessageBoxes.UpdateFailed(ex.Message);
                 }
@@ -112,20 +107,18 @@ namespace BulkCrapUninstaller.Functions.Tools
             }
         }
 
-        public static string LatestReleaseUrl = "https://github.com/Klocman/Bulk-Crap-Uninstaller/releases/latest";
+        private const string Releases = "https://github.com/ObnubiladO/Bulk-Crap-Uninstaller/releases/";
+        public const string LatestReleaseUrl = Releases + "latest";
 
-        public static Version CheckLatestVersion()
+        public static Version CheckLatestVersion() => ParseRelease(GetFinalRedirect(LatestReleaseUrl));
+
+        internal static Version ParseRelease(string url)
         {
-            // Should result in something like "https://github.com/Klocman/Bulk-Crap-Uninstaller/releases/tag/v4.1"
-            var url = GetFinalRedirect(LatestReleaseUrl);
-            if (url != null)
-            {
-                var i = url.LastIndexOf('/');
-                var tag = url.Substring(i).TrimStart('/', 'v');
-                return new Version(tag);
-            }
-
-            return null;
+            const string prefix = Releases + "tag/bcu-dark-v";
+            if (url == null || !url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+            var tag = url.Substring(prefix.Length);
+            return Version.TryParse(tag, out var version) && version.Build >= 0 &&
+                   version.Revision < 0 && version.ToString(3) == tag ? version : null;
         }
 
         /// <summary>
@@ -171,9 +164,10 @@ namespace BulkCrapUninstaller.Functions.Tools
                 using (var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true }))
                 {
                     client.Timeout = new TimeSpan(0, 0, 10);
-                    using (var response = client.SendAsync(new HttpRequestMessage(HttpMethod.Head, url)))
+                    using (var response = client.Send(new HttpRequestMessage(HttpMethod.Head, url)))
                     {
-                        var result = response.Result.RequestMessage?.RequestUri;
+                        response.EnsureSuccessStatusCode();
+                        var result = response.RequestMessage?.RequestUri;
                         return result?.ToString();
                     }
                 }

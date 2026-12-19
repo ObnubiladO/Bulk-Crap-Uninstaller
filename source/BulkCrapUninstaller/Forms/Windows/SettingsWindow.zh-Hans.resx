@@ -290,4 +290,7 @@ BCU将等待当前运行的命令完成后再执行下一个命令。</value>
   <data name="groupBox2.Text" xml:space="preserve">
     <value>启动</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>使用深色模式（需要重启）</value>
+  </data>
 </root>

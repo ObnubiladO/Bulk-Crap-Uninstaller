@@ -278,4 +278,7 @@ Użyj pełnych ścieżek folderów, jedna ścieżka na linię. Nieprawidłowe ś
     <value>Skanuj napędy przenośne</value>
     <comment>Scan pendrives, USB hard drives, SD Cards, etc.</comment>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Użyj trybu ciemnego (wymaga ponownego uruchomienia)</value>
+  </data>
 </root>

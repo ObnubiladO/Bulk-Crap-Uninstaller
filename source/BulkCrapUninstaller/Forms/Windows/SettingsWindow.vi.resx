@@ -290,4 +290,7 @@ Sử dụng đường dẫn thư mục đầy đủ, mỗi dòng một đường
   <data name="$this.Text" xml:space="preserve">
     <value>Cài đặt Bulk Crap Uninstaller</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Dùng chế độ tối (cần khởi động lại)</value>
+  </data>
 </root>

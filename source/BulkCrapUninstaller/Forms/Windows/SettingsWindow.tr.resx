@@ -286,4 +286,7 @@ BCU, o sırada çalışan komutun bir sonraki çalıştırılmadan önce tamamla
   <data name="groupBox2.Text" xml:space="preserve">
     <value>Başlangıç</value>
   </data>
+  <data name="checkBoxDarkMode.Text" xml:space="preserve">
+    <value>Koyu modu kullan (yeniden başlatma gerekir)</value>
+  </data>
 </root>

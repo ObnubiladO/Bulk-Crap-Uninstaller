@@ -7,7 +7,6 @@ using BrightIdeasSoftware;
 using BulkCrapUninstaller.Functions;
 using BulkCrapUninstaller.Functions.ApplicationList;
 using BulkCrapUninstaller.Functions.Tools;
-using BulkCrapUninstaller.Functions.Tracking;
 using BulkCrapUninstaller.Properties;
 using Klocman.Binding.Settings;
 using Klocman.Events;
@@ -159,7 +158,7 @@ namespace BulkCrapUninstaller.Forms
             {
                 isProbablyARM64 = true;
             }
-            MainTitleBarText = Text.Append(" v", Program.AssemblyVersion.ToString(Program.AssemblyVersion.Build != 0 ? 3 : 2))
+            MainTitleBarText = "BCU Dark".Append(" v", Program.AssemblyVersion.ToString(Program.AssemblyVersion.Build != 0 ? 3 : 2))
                 .AppendIf(!Program.IsInstalled, " ", Localisable.StrIsPortable)
                 .AppendIf(ProcessTools.Is64BitProcess, " ", Localisable.Str64Bit)
                 .AppendIf(isProbablyARM64, " ", "ARM")
@@ -180,16 +179,12 @@ namespace BulkCrapUninstaller.Forms
             if (isDebug)
                 _setMan.Selected.Settings.AdvancedSimulate = true;
 
-            // Tracking
-            UsageManager.DataSender = new DatabaseStatSender(Settings.Default.MiscUserId);
-
             // Misc
             filterEditor1.ComparisonMethodChanged += SearchCriteriaChanged;
 
             MessageBoxes.DefaultOwner = this;
             LoadingDialog.DefaultOwner = this;
             PremadeDialogs.DefaultOwner = this;
-            PremadeDialogs.SendErrorAction = NBug.Exceptions.Report;
 
             SetupHotkeys();
 
@@ -250,8 +245,6 @@ namespace BulkCrapUninstaller.Forms
         {
             try
             {
-                new Thread(UsageTrackerSendData).Start();
-
                 DisposeListPostProcessor(this, e);
                 _listLegendWindow?.Dispose();
                 _uninstallerListConfigurator?.Dispose();
@@ -1174,7 +1167,7 @@ namespace BulkCrapUninstaller.Forms
         private void settingsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             using (var sw = new SettingsWindow())
-                sw.ShowDialog();
+                sw.ShowSettings(this);
         }
 
         private void SetupHotkeys()
@@ -1303,19 +1296,16 @@ namespace BulkCrapUninstaller.Forms
 
         private void uninstallerObjectListView_SelectedChanged(object sender, EventArgs e)
         {
-            toolStripLabelStatus.Text = _listView.SelectedUninstallerCount > 0
-                ? string.Format(CultureInfo.CurrentCulture, Localisable.MainWindow_Statusbar_StatusSelection, _listView.SelectedUninstallerCount)
+            var selection = _listView.SelectedUninstallers.ToList();
+            var anySelected = selection.Count > 0;
+            toolStripLabelStatus.Text = anySelected
+                ? string.Format(CultureInfo.CurrentCulture, Localisable.MainWindow_Statusbar_StatusSelection, selection.Count)
                 : string.Empty;
+            toolStripLabelSize.Text = FileSize.SumFileSizes(selection.Select(x => x.EstimatedSize)).ToString();
 
-            toolStripLabelSize.Text = _listView.GetSelectedSize().ToString();
-
-            // Disable/enable edit menus
-            var anySelected = _listView.SelectedUninstallerCount > 0;
             basicOperationsToolStripMenuItem.Enabled = anySelected;
             advancedOperationsToolStripMenuItem.Enabled = anySelected;
-
-            toolStripButtonModify.Enabled = _listView.SelectedUninstallerCount == 1 &&
-                _listView.SelectedUninstallers.Count(x => !string.IsNullOrEmpty(x.ModifyPath)) == 1;
+            toolStripButtonModify.Enabled = selection.Count == 1 && !string.IsNullOrEmpty(selection[0].ModifyPath);
         }
 
         private void UpdateUninstallListContextMenuStrip(object sender, CancelEventArgs e)
@@ -1400,34 +1390,6 @@ namespace BulkCrapUninstaller.Forms
             openInExplorerContextMenuStripItem.Enabled = installLocationOpenInExplorerContextMenuStripItem.Enabled ||
                                                          uninstallerLocationOpenInExplorerContextMenuStripItem.Enabled ||
                                                          sourceLocationOpenInExplorerContextMenuStripItem.Enabled;
-        }
-
-        private void UsageTrackerSendData()
-        {
-            if (_setMan.Selected.Settings.MiscSendStatistics)
-            {
-                UsageManager.FinishCollectingData();
-
-                if (Program.EnableDebug || !WindowsTools.IsNetworkAvailable()) return;
-
-                var count = UsageManager.AppLaunchCount;
-
-                //Reduce frequency of the uploads
-                if (count != 2 && (count <= 0 || count % 5 != 0)) return;
-
-                try
-                {
-                    UsageManager.SendUsageData();
-                }
-                catch
-                {
-                    // Ignore, will try again next time
-                }
-            }
-            else
-            {
-                UsageManager.RemoveStoredData();
-            }
         }
 
         private void listView_ListRefreshIsRunningChanged(object sender,
