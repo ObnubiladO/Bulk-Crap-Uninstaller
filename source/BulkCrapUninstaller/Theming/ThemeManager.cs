@@ -11,7 +11,7 @@ using Klocman.Forms;
 
 namespace BulkCrapUninstaller.Theming;
 
-/// <summary>Startup-only, explicit opt-in for the experimentally supported dark surfaces.</summary>
+/// <summary>Applies the saved theme at startup, respecting Windows high contrast.</summary>
 internal static class ThemeManager
 {
     private static bool _initialized;

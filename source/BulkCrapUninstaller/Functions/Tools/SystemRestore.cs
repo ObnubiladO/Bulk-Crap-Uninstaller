@@ -9,7 +9,6 @@ using System.Windows.Forms;
 using BulkCrapUninstaller.Properties;
 using Klocman.Forms;
 using Klocman.IO;
-using Microsoft.UI.Xaml;
 
 namespace BulkCrapUninstaller.Functions.Tools
 {
@@ -29,37 +28,31 @@ namespace BulkCrapUninstaller.Functions.Tools
         /// <param name="owner">Window to show on top of</param>
         public static bool BeginSysRestore(int count, bool displayMessage = true, Form owner = null)
         {
-            if (!SysRestore.SysRestoreAvailable()) return false;
+            if (!SysRestore.SysRestoreAvailable()) return true;
 
             // If a restore is already running, do not start another one
             if (_currentRestoreId != long.MinValue) return true;
 
-            switch (displayMessage ? MessageBoxes.SysRestoreBeginQuestion() : MessageBoxes.PressedButton.Yes)
+            var choice = displayMessage ? MessageBoxes.SysRestoreBeginQuestion() : MessageBoxes.PressedButton.Yes;
+            return MayProceed(choice, () =>
             {
-                case MessageBoxes.PressedButton.Yes:
-                    var error = LoadingDialog.ShowDialog(owner, Localisable.LoadingDialogTitleCreatingRestorePoint, x =>
-                    {
-                        EndSysRestore();
+                var error = LoadingDialog.ShowDialog(owner, Localisable.LoadingDialogTitleCreatingRestorePoint, x =>
+                {
+                    var result = SysRestore.StartRestore(MessageBoxes.GetSystemRestoreDescription(count), out var id);
+                    if (result != 0 || id <= 0)
+                        throw new IOException(Localisable.SysRestoreGenericError);
+                    _currentRestoreId = id;
+                });
 
-                        var result = SysRestore.StartRestore(MessageBoxes.GetSystemRestoreDescription(count), out _currentRestoreId, 3);
-                        if (result < 0)
-                            throw new IOException(Localisable.SysRestoreGenericError);
-                    });
-
-                    return error == null ||
-                           MessageBoxes.SysRestoreContinueAfterError(error.Message) ==
-                           MessageBoxes.PressedButton.Yes;
-
-                default:
-                case MessageBoxes.PressedButton.No:
-                case MessageBoxes.PressedButton.Cancel:
-                    return false;
-            }
+                return error == null ||
+                       MessageBoxes.SysRestoreContinueAfterError(error.Message) == MessageBoxes.PressedButton.Yes;
+            });
         }
 
-        /// <summary>
-        ///     Cancel running restore if any
-        /// </summary>
+        internal static bool MayProceed(MessageBoxes.PressedButton choice, Func<bool> createOrConfirm) =>
+            choice == MessageBoxes.PressedButton.No ||
+            (choice == MessageBoxes.PressedButton.Yes && createOrConfirm());
+
         public static void CancelSysRestore()
         {
             try

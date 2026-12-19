@@ -48,9 +48,8 @@ namespace BulkCrapUninstaller.Forms
 
             if (junkNodes.All(x => x.Confidence.GetRawConfidence() < 0))
             {
-                _confirmLowConfidenceMessageShown = true;
+                // Allow users to reveal an all-low-confidence result after the usual warning.
                 checkBoxHideLowConfidence.Checked = true;
-                checkBoxHideLowConfidence.Enabled = false;
             }
             else if (junkNodes.All(x => x.Confidence.GetRawConfidence() >= 0))
                 checkBoxHideLowConfidence.Enabled = false;

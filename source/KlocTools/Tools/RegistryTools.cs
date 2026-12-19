@@ -418,11 +418,8 @@ namespace Klocman.Tools
                 return null;
             }
 
-            var temp = Path.GetTempPath();
-            var tempDirectory = Directory.CreateDirectory(Path.Combine(temp, "BCU"));
-            var tempFile = Path.Combine(tempDirectory.FullName, "tempBackup.reg");
-
-            File.Delete(tempFile);
+            var tempDirectory = Directory.CreateTempSubdirectory("BCUDarkBackup-");
+            var tempFile = Path.Combine(tempDirectory.FullName, "backup.reg");
 
             try
             {
@@ -432,6 +429,7 @@ namespace Klocman.Tools
             finally
             {
                 File.Delete(tempFile);
+                tempDirectory.Delete();
             }
         }
 

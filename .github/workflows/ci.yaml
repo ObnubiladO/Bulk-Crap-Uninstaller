@@ -34,7 +34,7 @@ jobs:
         dotnet test $tests -c Release --no-build --no-restore --logger "trx;LogFileName=BCUDark.trx" --results-directory "$PWD\TestResults"
         if ($LASTEXITCODE) { throw 'Unit tests failed' }
         $counts = ([xml](Get-Content TestResults\BCUDark.trx -Raw)).TestRun.ResultSummary.Counters
-        if ([int]$counts.passed -lt 66 -or $counts.passed -ne $counts.total) { throw 'Missing or skipped tests' }
+        if ([int]$counts.passed -lt 68 -or $counts.passed -ne $counts.total) { throw 'Missing or skipped tests' }
 
     - name: Upload test results
       if: always()
@@ -49,6 +49,22 @@ jobs:
 
     - name: Verify install, reinstall, payload and uninstall
       run: ./validation/Test-Install.ps1
+
+    - name: Exercise workflows against both fresh portable copies
+      run: |
+        foreach ($theme in 'dark','light') {
+          $stage = "$PWD\bin\workflow-$theme"
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\bin\distribution\BCU-Dark-Portable-x64.zip", $stage)
+          dotnet build validation/WorkflowCheck -c Release "-p:BcuOutputPath=$stage" -o $stage
+          if ($LASTEXITCODE) { throw 'Workflow harness build failed' }
+          Push-Location $stage
+          try {
+            dotnet WorkflowCheck.dll $theme
+            if ($LASTEXITCODE) { throw "Workflow check failed in $theme" }
+          } finally { Pop-Location }
+        }
+        $delta = Compare-Object (Get-Content bin/workflow-dark/inventory.txt) (Get-Content bin/workflow-light/inventory.txt)
+        if ($delta) { $delta; throw 'Inventories differ' }
 
     - name: Exercise helper in both themes from a portable extraction
       run: |

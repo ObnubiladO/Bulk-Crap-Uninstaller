@@ -6,7 +6,6 @@
 using System;
 using System.Management;
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 
 namespace Klocman.IO
 {
@@ -101,15 +100,7 @@ namespace Klocman.IO
         /// </summary>
         /// <param name="strDescription">The description of the restore</param>
         /// <param name="lSeqNum">Returns the sequence number</param>
-        /// <param name="creationFrequency">
-        ///     Under Win 8 or newer - Minimal amount of minutes since last restore point for this point to be created. 
-        ///     0 to always create, number for amount of minutes, -1 for default behaviour (24 hours).
-        /// </param>
-        /// <returns>The status of call</returns>
-        /// <seealso>
-        ///     <cref>Use EndRestore() or CancelRestore() to end the system restore</cref>
-        /// </seealso>
-        public static int StartRestore(string strDescription, out long lSeqNum, int creationFrequency = -1)
+        public static int StartRestore(string strDescription, out long lSeqNum)
         {
             if (strDescription == null) throw new ArgumentNullException(nameof(strDescription));
 
@@ -117,21 +108,7 @@ namespace Klocman.IO
             if (!SysRestoreAvailable())
                 return -1;
 
-            if (creationFrequency >= 0)
-            {
-                try
-                {
-                    using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", true);
-                    if (key == null)
-                        throw new InvalidOperationException("SystemRestore registry key not found.");
-                    key.SetValue("SystemRestorePointCreationFrequency", creationFrequency, RegistryValueKind.DWord);
-                }
-                catch (Exception ex)
-                {
-                    LogError("Failed to set SystemRestorePointCreationFrequency", ex);
-                }
-            }
-
+            // Respect the machine's restore point frequency policy.
             // Ensure description is under the max character limit
             if (strDescription.Length > MaxDescW)
                 strDescription = strDescription.Substring(0, MaxDescW);

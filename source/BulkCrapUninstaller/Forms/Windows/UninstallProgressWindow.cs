@@ -10,7 +10,6 @@ using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Media;
-using System.Threading;
 using System.Windows.Forms;
 using BulkCrapUninstaller.Functions;
 using BulkCrapUninstaller.Properties;
@@ -35,6 +34,7 @@ namespace BulkCrapUninstaller.Forms
         private static Func<IEnumerable<ApplicationUninstallerEntry>, bool> _uninstallManuallyAction;
 
         private int _sleepTimePassed;
+        private bool _completionShown;
 
         public static void ShowUninstallDialog(BulkUninstallTask status, Func<IEnumerable<ApplicationUninstallerEntry>, bool> uninstallManuallyAction)
         {
@@ -179,23 +179,33 @@ namespace BulkCrapUninstaller.Forms
 
         private void currentTargetStatus_OnCurrentTaskChanged(object sender, EventArgs e)
         {
-            sleepTimer.Enabled = true;
-            forceUpdateTimer.Stop();
-
-            // Needed to call from another thread to avoid blocking the calling thread and deadlocking
-            new Thread(() => objectListView1.SafeInvoke(() =>
+            // The worker can notify us while holding its queue lock. Post to the UI
+            // thread without blocking the worker or touching WinForms timers from it.
+            if (!IsHandleCreated || IsDisposed || Disposing) return;
+            try
             {
-                objectListView1.SetObjects(_currentTargetStatus.AllUninstallersList, true);
-
-                if (_currentTargetStatus.Finished)
-                    OnTaskFinished();
-                else
-                    OnTaskUpdated();
-            }))
-            { IsBackground = false }.Start();
-
-            // Reset the timer
-            forceUpdateTimer.Start();
+                BeginInvoke(() =>
+                {
+                    if (IsDisposed || Disposing || _currentTargetStatus == null || _completionShown) return;
+                    sleepTimer.Enabled = true;
+                    forceUpdateTimer.Stop();
+                    objectListView1.SetObjects(_currentTargetStatus.AllUninstallersList, true);
+                    if (_currentTargetStatus.Finished)
+                    {
+                        _completionShown = true;
+                        OnTaskFinished();
+                    }
+                    else
+                    {
+                        OnTaskUpdated();
+                        forceUpdateTimer.Start();
+                    }
+                });
+            }
+            catch (InvalidOperationException) when (!IsHandleCreated || IsDisposed || Disposing)
+            {
+                // The window closed between the handle check and BeginInvoke.
+            }
         }
 
         private void OnTaskFinished()
@@ -216,6 +226,7 @@ namespace BulkCrapUninstaller.Forms
                     }
                     objectListView1.UpdateObjects(failedSilent);
                     objectListView1.BuildGroups();
+                    _completionShown = false;
                     _currentTargetStatus.Start();
                     return;
                 }
@@ -343,7 +354,9 @@ namespace BulkCrapUninstaller.Forms
 
         private void toolStripButtonRun_Click(object sender, EventArgs e)
         {
-            var targetGroups = SelectedTaskEntries.GroupBy(x => x.IsRunning).ToList();
+            var targetGroups = SelectedTaskEntries
+                .Where(x => x.CurrentStatus is UninstallStatus.Waiting or UninstallStatus.Failed or UninstallStatus.Skipped || x.IsRunning)
+                .GroupBy(x => x.IsRunning).ToList();
             var running = targetGroups.SingleOrDefault(x => x.Key);
             var notRunning = targetGroups.SingleOrDefault(x => !x.Key);
 
@@ -362,7 +375,10 @@ namespace BulkCrapUninstaller.Forms
             OnTaskUpdated();
 
             if (_currentTargetStatus.Finished)
+            {
+                _completionShown = false;
                 _currentTargetStatus.Start();
+            }
         }
 
         private void objectListView1_SelectedIndexChanged(object sender, EventArgs e)
@@ -402,7 +418,8 @@ namespace BulkCrapUninstaller.Forms
 
         private void toolStripButtonManualUninstall_Click(object sender, EventArgs e)
         {
-            var targetGroups = SelectedTaskEntries.GroupBy(x => x.IsRunning).ToList();
+            var targetGroups = SelectedTaskEntries.Where(x => x.CurrentStatus != UninstallStatus.Protected)
+                .GroupBy(x => x.IsRunning).ToList();
             var running = targetGroups.SingleOrDefault(x => x.Key);
             var notRunning = targetGroups.SingleOrDefault(x => !x.Key);
 

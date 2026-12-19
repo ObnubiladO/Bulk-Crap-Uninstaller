@@ -93,7 +93,7 @@ namespace BulkCrapUninstaller.Functions.ApplicationList
         public int SelectedUninstallerCount => SelectedUninstallers.Count();
 
         public IEnumerable<ApplicationUninstallerEntry> SelectedUninstallers => _listView.ListView.CheckBoxes
-            ? _listView.ListView.GetAllObjectsWithMappedCheckState(CheckState.Checked).Cast<ApplicationUninstallerEntry>().Where(e => e != null && AllUninstallers.Contains(e))
+            ? _listView.ListView.GetAllObjectsWithMappedCheckState(CheckState.Checked).OfType<ApplicationUninstallerEntry>().Intersect(AllUninstallers)
             : _listView.SelectedObjects.Where(e => e != null);
 
         public void Dispose()

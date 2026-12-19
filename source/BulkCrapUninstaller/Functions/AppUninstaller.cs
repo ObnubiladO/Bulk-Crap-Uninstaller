@@ -161,7 +161,9 @@ namespace BulkCrapUninstaller.Functions
                         if (!Path.IsPathRooted(filename))
                             return false;
 
-                        return filename.StartsWith(filter, StringComparison.OrdinalIgnoreCase);
+                        var path = Path.TrimEndingDirectorySeparator(filter);
+                            return string.Equals(filename, path, StringComparison.OrdinalIgnoreCase) ||
+                                   filename.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
                     })))
                     {
                         idsToCheck.Add(pr.Id);
@@ -224,11 +226,12 @@ namespace BulkCrapUninstaller.Functions
                     {
                         try
                         {
-                            SystemRestore.BeginSysRestore(taskEntries.Count, true);
+                            if (!SystemRestore.BeginSysRestore(taskEntries.Count, true)) return;
                         }
                         catch (Exception exception)
                         {
                             PremadeDialogs.GenericError(exception);
+                            return;
                         }
                     }
 
