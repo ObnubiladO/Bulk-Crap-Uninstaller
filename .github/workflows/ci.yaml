@@ -1,10 +1,11 @@
 name: CI
 
-on: 
+on:
   push:
     branches:
-    - master
+    - bcu-dark
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,6 +14,7 @@ jobs:
 
   build:
     runs-on: windows-2025-vs2026
+    timeout-minutes: 25
 
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -20,48 +22,48 @@ jobs:
     - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
       with:
         dotnet-version: 10.0.x
-    
+
     - uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
 
-    - name: Restore
-      run: msbuild source\BulkCrapUninstaller.sln /t:Restore /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
-    
-    - name: Build
-      run: >
-           msbuild source\BulkCrapUninstaller.sln /t:Publish /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
-           /p:filealignment=512 /p:DeployOnBuild=true /p:PublishSingleFile=False /p:SelfContained=False /p:PublishReadyToRun=false /p:PublishTrimmed=False
-           /p:PublishProtocol=FileSystem /p:PublishDir="${{ github.workspace }}\bin\publish"
-
-    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-      with:
-        name: ${{ github.event.repository.name }}_${{ github.sha }}
-        path: bin\publish
-
-    - name: Test
-      run: >
-           dotnet test source\BulkCrapUninstallerTests\BulkCrapUninstallerTests.csproj
-           --configuration Release
-           --no-build
-           --no-restore
-           --logger "trx;LogFileName=BulkCrapUninstallerTests.trx"
-           --results-directory "${{ github.workspace }}\TestResults"
+    - name: Build tests and require real results
+      shell: pwsh
+      run: |
+        $tests = 'source\BulkCrapUninstallerTests\BulkCrapUninstallerTests.csproj'
+        msbuild $tests /restore /t:Build /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+        if ($LASTEXITCODE) { throw 'Test build failed' }
+        dotnet test $tests -c Release --no-build --no-restore --logger "trx;LogFileName=BCUDark.trx" --results-directory "$PWD\TestResults"
+        if ($LASTEXITCODE) { throw 'Unit tests failed' }
+        $counts = ([xml](Get-Content TestResults\BCUDark.trx -Raw)).TestRun.ResultSummary.Counters
+        if ([int]$counts.passed -lt 66 -or $counts.passed -ne $counts.total) { throw 'Missing or skipped tests' }
 
     - name: Upload test results
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
-        name: windows-test-results_${{ github.sha }}
-        path: TestResults\*.trx
-        if-no-files-found: warn
+        name: windows-test-results
+        path: TestResults/*.trx
+        if-no-files-found: error
 
-  launcher:
-    runs-on: windows-2022
+    - name: Package self-contained x64 binaries
+      run: ./validation/Publish-Windows.ps1
 
-    steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - name: Verify install, reinstall, payload and uninstall
+      run: ./validation/Test-Install.ps1
 
-    - uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
+    - name: Exercise helper in both themes from a portable extraction
+      run: |
+        $stage = "$PWD\bin\smoke"
+        [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\bin\release\BCU-Dark-Portable-x64.zip", $stage)
+        dotnet build validation/NativeDarkHelperCheck -c Release "-p:BcuOutputPath=$stage" -o $stage
+        if ($LASTEXITCODE) { throw 'Harness build failed' }
+        foreach ($theme in 'dark','light') {
+          dotnet "$stage\NativeDarkHelperCheck.dll" "--$theme" --test-delete
+          if ($LASTEXITCODE) { throw "Helper check failed in $theme" }
+        }
 
-    - name: Build launcher
-      run: >
-           msbuild "source\BCU-launcher\BCU-launcher.vcxproj" /t:Build /p:Configuration=Release /p:Platform=Win32 /m /verbosity:minimal
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: BCU-Dark-x64
+        path: bin/release/*
+        if-no-files-found: error
+        compression-level: 0
