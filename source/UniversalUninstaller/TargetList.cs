@@ -34,7 +34,7 @@ namespace UniversalUninstaller
         {
             InitializeComponent();
 
-            treeListView1.CanExpandGetter = model => ((TreeEntry)model).IsDirectory;
+            treeListView1.CanExpandGetter = model => ((TreeEntry)model).CanExpand;
             treeListView1.ChildrenGetter = ChildrenGetter;
 
             treeListView1.HierarchicalCheckboxes = false;
@@ -67,7 +67,7 @@ namespace UniversalUninstaller
             if (treeEntry.IsDirectory == false)
                 return FileSize.FromBytes(((FileInfo)treeEntry.FileSystemInfo).Length);
 
-            if (FileSystemObject == null || treeEntry.FileSystemInfo is not DirectoryInfo dirInfo || !dirInfo.Exists)
+            if (!treeEntry.CanExpand || FileSystemObject == null || treeEntry.FileSystemInfo is not DirectoryInfo dirInfo || !dirInfo.Exists)
                 return FileSize.Empty;
 
             try
@@ -133,10 +133,10 @@ namespace UniversalUninstaller
             treeListView1.Expand(root);
 
             // If there is no executable in the root, expand the subdirectories to show more info
-            var subs = treeListView1.GetChildren(rootDirectory).Cast<TreeEntry>().ToList();
+            var subs = treeListView1.GetChildren(root).Cast<TreeEntry>().ToList();
             if (subs.All(x => x.IsDirectory))
             {
-                foreach (var dir in subs)
+                foreach (var dir in subs.Where(x => x.CanExpand))
                     treeListView1.Expand(dir);
             }
 

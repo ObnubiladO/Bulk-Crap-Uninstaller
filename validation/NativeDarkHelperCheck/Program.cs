@@ -29,7 +29,9 @@ internal static class Program
             var dark = args.Contains("--dark") && !SystemInformation.HighContrast;
             Application.SetColorMode(dark ? SystemColorMode.Dark : SystemColorMode.Classic);
 
-            var fixture = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "helper-check-fixture"));
+            var fixture = Directory.CreateTempSubdirectory("BCU helper é ");
+            var entry = CreateEntry(fixture);
+            Check(Application.IsDarkModeEnabled == dark, "requested WinForms theme active");
             File.WriteAllText(Path.Combine(fixture.FullName, "sample.txt"), "Disposable UI fixture");
             var nested = fixture.CreateSubdirectory("nested");
             File.WriteAllText(Path.Combine(nested.FullName, "child.txt"), "Nested UI fixture");
@@ -64,6 +66,7 @@ internal static class Program
                     Check(!list.HeaderUsesThemes && !list.GridLines, "dark header and grid adaptation");
                 }
                 window.Close();
+                Check(window.WasCancelled, "title bar close cancels");
             }
 
             // Exercise the modal factory that the directory scan actually uses.
@@ -114,25 +117,29 @@ internal static class Program
             Check(File.Exists(Path.Combine(fixture.FullName, "sample.txt")) && File.Exists(Path.Combine(nested.FullName, "child.txt")),
                 "checks never delete fixture files");
 
+            if (args.Contains("--test-delete"))
+            {
+                var victim = fixture.CreateSubdirectory("Disposable app");
+                var readOnly = Path.Combine(victim.CreateSubdirectory("Nested files").FullName, "Read only.txt");
+                File.WriteAllText(readOnly, "fixture");
+                File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+                using var quiet = CreateEntry(victim).RunUninstaller(true, false);
+                Check(WaitForHelper(quiet, 30) && quiet.ExitCode == 0, "quiet helper exit");
+                Check(!Directory.Exists(victim.FullName) && File.Exists(Path.Combine(fixture.FullName, "sample.txt")),
+                    "quiet removal stays within its fixture");
+            }
             if (args.Contains("--launch-helper"))
             {
-                var entry = new ApplicationUninstallerEntry
-                {
-                    DisplayName = fixture.Name,
-                    UninstallerKind = UninstallerType.SimpleDelete,
-                    UninstallString = $"\"{SimpleDeleteUninstallStringGenerator.UniversalUninstallerFilename.FullName}\" \"{fixture.FullName}\""
-                };
                 using var process = entry.RunUninstaller();
                 Console.WriteLine($"Cancel the helper window to finish. PID={process.Id}");
-                var deadline = DateTime.UtcNow.AddMinutes(2);
-                while (!process.HasExited && DateTime.UtcNow < deadline)
-                {
-                    Application.DoEvents();
-                    Thread.Sleep(50);
-                }
-                if (!process.HasExited) throw new TimeoutException("Helper was not canceled");
+                if (!WaitForHelper(process, 120)) throw new TimeoutException("Helper was not canceled");
                 Check(process.ExitCode == 1, "helper canceled without deleting files");
             }
+            // Only remove the two files created here. Unexpected leftovers fail the run.
+            File.Delete(Path.Combine(nested.FullName, "child.txt"));
+            File.Delete(Path.Combine(fixture.FullName, "sample.txt"));
+            nested.Delete();
+            fixture.Delete();
             Console.WriteLine($"PASS {(dark ? "dark" : "light")} checks={_checks}");
             return 0;
         }
@@ -141,6 +148,30 @@ internal static class Program
             Console.Error.WriteLine(ex);
             return 1;
         }
+    }
+
+    private static bool WaitForHelper(System.Diagnostics.Process process, int seconds)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(seconds);
+        while (!process.HasExited && DateTime.UtcNow < deadline)
+        {
+            Application.DoEvents();
+            Thread.Sleep(50);
+        }
+        return process.HasExited;
+    }
+
+    private static ApplicationUninstallerEntry CreateEntry(DirectoryInfo target)
+    {
+        Check(SimpleDeleteUninstallStringGenerator.UniversalUninstallerIsAvailable, "bundled helper present");
+        var entry = new ApplicationUninstallerEntry
+        {
+            DisplayName = target.Name,
+            InstallLocation = target.FullName,
+            UninstallerKind = UninstallerType.SimpleDelete
+        };
+        new SimpleDeleteUninstallStringGenerator().AddMissingInformation(entry);
+        return entry;
     }
 
     private static IEnumerable<Control> Children(Control root)

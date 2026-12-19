@@ -36,8 +36,12 @@ namespace UniversalUninstaller
 
         private void buttonDelete_Click(object sender, EventArgs e)
         {
+            // Snapshot the tree on the UI thread, before starting the worker.
+            var selected = targetList1.GetItemsToDelete().ToList();
+            if (selected.Count == 0) return;
+            WasCancelled = false;
             var ex = LoadingDialog.ShowDialog(this, Localisation.UninstallSelection_DeleteProgress_Title,
-                _ => Program.DeleteItems(targetList1.GetItemsToDelete().ToList()));
+                _ => Program.DeleteItems(selected));
 
             if (ex != null)
             {
@@ -51,7 +55,7 @@ namespace UniversalUninstaller
             Close();
         }
 
-        public bool WasCancelled { get; private set; }
+        public bool WasCancelled { get; private set; } = true;
         public bool DeleteFailed { get; private set; }
 
         private void buttonCancel_Click(object sender, EventArgs e)

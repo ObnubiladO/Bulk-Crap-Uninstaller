@@ -128,17 +128,7 @@ namespace UninstallTools.Uninstaller
 
                 if (startInfo != null)
                 {
-#if NET10_0_OR_GREATER
-                    // Theme only our bundled helper, at launch time. Do not store
-                    // a theme switch in uninstall commands or pass it to other apps.
-                    if (entry.UninstallerKind == UninstallerType.SimpleDelete
-                        && Factory.InfoAdders.SimpleDeleteUninstallStringGenerator.UniversalUninstallerFilename != null
-                        && PathTools.PathsEqual(startInfo.FileName,
-                            Factory.InfoAdders.SimpleDeleteUninstallStringGenerator.UniversalUninstallerFilename.FullName)
-                        && System.Windows.Forms.Application.IsDarkModeEnabled
-                        && !System.Windows.Forms.SystemInformation.HighContrast)
-                        startInfo.Arguments += " /dark";
-#endif
+                    ApplyHelperTheme(entry, startInfo);
                     startInfo.UseShellExecute = true;
                     return Process.Start(startInfo);
                 }
@@ -157,6 +147,22 @@ namespace UninstallTools.Uninstaller
             catch (Exception ex)
             {
                 throw new FormatException(ex.Message, ex);
+            }
+        }
+
+        internal static void ApplyHelperTheme(ApplicationUninstallerEntry entry, ProcessStartInfo startInfo)
+        {
+            if (entry.UninstallerKind != UninstallerType.SimpleDelete
+                || !System.Windows.Forms.Application.IsDarkModeEnabled
+                || System.Windows.Forms.SystemInformation.HighContrast)
+                return;
+
+            var helper = Factory.InfoAdders.SimpleDeleteUninstallStringGenerator.UniversalUninstallerFilename;
+            if (helper != null && string.Equals(startInfo.FileName, helper.FullName, StringComparison.OrdinalIgnoreCase))
+            {
+                // Older cached paths end with a backslash that escapes the closing
+                // quote. Put the switch first to keep it separate from the path.
+                startInfo.Arguments = "/dark " + startInfo.Arguments;
             }
         }
 

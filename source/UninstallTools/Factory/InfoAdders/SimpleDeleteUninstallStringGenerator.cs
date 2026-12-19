@@ -34,22 +34,15 @@ namespace UninstallTools.Factory.InfoAdders
 
         public void AddMissingInformation(ApplicationUninstallerEntry target)
         {
-            if (target.UninstallerKind != UninstallerType.SimpleDelete)
+            if (target.UninstallerKind != UninstallerType.SimpleDelete || !UniversalUninstallerIsAvailable
+                || string.IsNullOrWhiteSpace(target.InstallLocation))
                 return;
 
-            if (target.UninstallString == null)
-            {
-                target.UninstallString = UniversalUninstallerIsAvailable
-                    ? GetNewUninstallString(target.InstallLocation, false)
-                    : GetOldSimpleDeleteString(target.InstallLocation, false);
-            }
-
-            if (target.QuietUninstallString == null)
-            {
-                target.QuietUninstallString = UniversalUninstallerIsAvailable
-                    ? GetNewUninstallString(target.InstallLocation, true)
-                    : GetOldSimpleDeleteString(target.InstallLocation, true);
-            }
+            // InstallLocation is normalized without a trailing separator. Adding one
+            // here escapes the closing quote when Windows splits the arguments.
+            var helper = UniversalUninstallerFilename.FullName;
+            target.UninstallString ??= $"\"{helper}\" \"{target.InstallLocation}\"";
+            target.QuietUninstallString ??= $"\"{helper}\" /Q \"{target.InstallLocation}\"";
         }
 
         public string[] RequiredValueNames { get; } = {
@@ -66,19 +59,5 @@ namespace UninstallTools.Factory.InfoAdders
         };
 
         public InfoAdderPriority Priority { get; } = InfoAdderPriority.RunDeadLast;
-
-        private static string GetNewUninstallString(string installLocation, bool quiet)
-        {
-            return quiet
-                ? $"\"{UniversalUninstallerFilename.FullName}\" /Q \"{installLocation}\\\""
-                : $"\"{UniversalUninstallerFilename.FullName}\" \"{installLocation}\\\"";
-        }
-
-        private static string GetOldSimpleDeleteString(string installLocation, bool quiet)
-        {
-            return quiet
-                ? $"cmd.exe /C del /F /S /Q \"{installLocation}\\\""
-                : $"cmd.exe /C del /S \"{installLocation}\\\" && pause";
-        }
     }
 }

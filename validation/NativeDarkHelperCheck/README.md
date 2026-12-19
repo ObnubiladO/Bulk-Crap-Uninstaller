@@ -10,9 +10,11 @@ dotnet "$package\NativeDarkHelperCheck.dll" --dark
 dotnet "$package\NativeDarkHelperCheck.dll"
 ```
 
-Use a disposable package directory: the checker adds its own executable and a
-`helper-check-fixture` directory containing two test files. It never invokes file
-deletion. Both runs check actual helper-form rows, native virtual-list counts,
+Use a disposable package directory. The checker adds its own executable, creates
+a unique temporary folder with two files, and cleans them up on success.
+Optional `--test-delete` exercises the generated quiet command against a new
+disposable child directory and verifies that the sibling file survives.
+Use this option on a test runner with the required privileges. Both runs check actual helper-form rows, native virtual-list counts,
 expansion/collapse, checked selection and handle recreation. The modal loading
 factory exercises each progress bar through determinate, marquee and determinate
 states; dark runs also check that native visual styles remain disabled after each

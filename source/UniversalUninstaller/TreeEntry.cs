@@ -13,6 +13,7 @@ namespace UniversalUninstaller
         }
 
         public bool IsDirectory { get; }
+        public bool CanExpand => IsDirectory && (FileSystemInfo.Attributes & FileAttributes.ReparsePoint) == 0;
         public FileSystemInfo FileSystemInfo { get; }
         public bool Checked { get; set; }
     }

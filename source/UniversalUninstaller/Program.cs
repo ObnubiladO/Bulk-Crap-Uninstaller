@@ -40,7 +40,7 @@ namespace UniversalUninstaller
             if (args.Any(x => x.Equals("/q", StringComparison.OrdinalIgnoreCase)))
                 _quietMode = true;
 
-            if (args.Count > 2 || args.Count < 1)
+            if (args.Count != (_quietMode ? 2 : 1))
             {
                 ShowInvalidArgsBox();
                 return 11;
@@ -56,7 +56,14 @@ namespace UniversalUninstaller
             DirectoryInfo dir;
             try
             {
-                dir = new DirectoryInfo(strings.Single().Trim(' ', '"'));
+                // Older cached commands ended in a single backslash before
+                // the closing quote, which Windows passes as a literal quote.
+                var path = strings.Single().TrimEnd('"');
+                if (!Path.IsPathFullyQualified(path) || path.Contains('"'))
+                    throw new ArgumentException("Expected an absolute directory path.");
+                dir = new DirectoryInfo(path);
+                if (dir.Parent == null)
+                    throw new ArgumentException("A drive or share root cannot be removed.");
             }
             catch (Exception ex)
             {
@@ -67,7 +74,7 @@ namespace UniversalUninstaller
 
             if (!_quietMode)
             {
-                var uninstallWindow = new UninstallSelection(dir);
+                using var uninstallWindow = new UninstallSelection(dir);
                 Application.Run(uninstallWindow);
                 if (uninstallWindow.WasCancelled)
                     return 1;
@@ -109,31 +116,33 @@ namespace UniversalUninstaller
 
         public static void RecursiveDelete(DirectoryInfo baseDir)
         {
-            if (!baseDir.Exists)
-                return;
+            baseDir.Refresh();
+            if (!baseDir.Exists) return;
 
-            foreach (var info in baseDir.GetFileSystemInfos())
+            // Remove junctions and directory links themselves. Never enumerate
+            // through them into an unrelated directory.
+            if ((baseDir.Attributes & FileAttributes.ReparsePoint) != 0)
             {
-                ClearReadOnlyFlag(info);
-
-                if (info is DirectoryInfo dir)
-                    RecursiveDelete(dir);
-                else
-                    info.Delete();
+                baseDir.Delete();
+                return;
             }
 
+            DeleteItems(baseDir.GetFileSystemInfos());
             ClearReadOnlyFlag(baseDir);
-            WaitForDirEmpty(baseDir);
-            baseDir.Delete();
-        }
-
-        /// <summary>
-        /// FileSystemInfo.Delete is non-blocking, so we have to wait until it finished 
-        /// before deleting the owning directory to prevent dir not empty exceptions.
-        /// </summary>
-        private static void WaitForDirEmpty(DirectoryInfo baseDir)
-        {
-            do Thread.Sleep(100); while (baseDir.GetFileSystemInfos().Any());
+            // Antivirus and other processes can briefly hold deleted files open.
+            // A new or locked file must cause a failure instead of an endless wait.
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    baseDir.Delete();
+                    return;
+                }
+                catch (IOException ex) when ((ex.HResult & 0xffff) == 145 && attempt < 10)
+                {
+                    Thread.Sleep(100);
+                }
+            }
         }
 
         /// <summary>
@@ -141,7 +150,8 @@ namespace UniversalUninstaller
         /// </summary>
         private static void ClearReadOnlyFlag(FileSystemInfo info)
         {
-            info.Attributes &= ~FileAttributes.ReadOnly;
+            if ((info.Attributes & FileAttributes.ReparsePoint) == 0)
+                info.Attributes &= ~FileAttributes.ReadOnly;
         }
 
         private static void ShowInvalidArgsBox()
