@@ -93,12 +93,19 @@ internal sealed class NativeObjectListView : ObjectListView
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool RepaintGroupCaptions { get; set; } = true;
 
+    internal bool UsesSimpleLayout() => !VirtualMode && View == View.Details &&
+        !RightToLeftLayout && RightToLeft != RightToLeft.Yes;
+
+    internal static bool HasPlainCaption(OLVGroup group) =>
+        group != null && group.HeaderAlignment == HorizontalAlignment.Left &&
+        string.IsNullOrEmpty(group.Subtitle) && string.IsNullOrEmpty(group.Task) &&
+        string.IsNullOrEmpty(group.TopDescription) && string.IsNullOrEmpty(group.BottomDescription) &&
+        string.IsNullOrEmpty(group.Footer) && string.IsNullOrEmpty(group.SubsetTitle) &&
+        group.TitleImage is null or -1 && group.ExtendedImage is null or -1;
+
     protected override bool HandleCustomDraw(ref Message m)
     {
-        // Deliberately scoped to this prototype's ordinary Details view. Virtual lists,
-        // RTL and richer group layouts need their own validation before integration.
-        if (!ThemeManager.IsEnabled || SystemInformation.HighContrast
-            || VirtualMode || View != View.Details || RightToLeftLayout)
+        if (!ThemeManager.IsEnabled || SystemInformation.HighContrast || !UsesSimpleLayout())
             return base.HandleCustomDraw(ref m);
         var draw = Marshal.PtrToStructure<ListCustomDraw>(m.LParam);
         // Native disabled painting ignores LVM_SETBKCOLOR. Fill only the background
@@ -119,9 +126,7 @@ internal sealed class NativeObjectListView : ObjectListView
         {
             var group = OLVGroups?.FirstOrDefault(x => x.GroupId == draw.Draw.Item.ToInt32());
             var label = new NativeRect { Top = GroupLabel };
-            if (group != null && group.HeaderAlignment == HorizontalAlignment.Left
-                && string.IsNullOrEmpty(group.Subtitle) && string.IsNullOrEmpty(group.Task)
-                && group.TitleImage is null or -1
+            if (HasPlainCaption(group)
                 && SendMessage(Handle, GetGroupRect, draw.Draw.Item, ref label) != IntPtr.Zero)
             {
                 var bounds = Rectangle.FromLTRB(label.Left, label.Top, label.Right, label.Bottom);

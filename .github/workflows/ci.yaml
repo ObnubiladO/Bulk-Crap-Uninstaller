@@ -34,7 +34,7 @@ jobs:
         dotnet test $tests -c Release --no-build --no-restore --logger "trx;LogFileName=BCUDark.trx" --results-directory "$PWD\TestResults"
         if ($LASTEXITCODE) { throw 'Unit tests failed' }
         $counts = ([xml](Get-Content TestResults\BCUDark.trx -Raw)).TestRun.ResultSummary.Counters
-        if ([int]$counts.passed -lt 68 -or $counts.passed -ne $counts.total) { throw 'Missing or skipped tests' }
+        if ([int]$counts.passed -lt 70 -or $counts.passed -ne $counts.total) { throw 'Missing or skipped tests' }
 
     - name: Upload test results
       if: always()
@@ -62,6 +62,7 @@ jobs:
       run: ./validation/Test-Lifecycle.ps1
 
     - name: Exercise workflows against both fresh portable copies
+      if: always() && !cancelled() && hashFiles('bin/distribution/*.zip') != ''
       run: |
         foreach ($theme in 'dark','light') {
           $stage = "$PWD\bin\workflow-$theme"

@@ -38,9 +38,7 @@ function Wait-Element([int]$ProcessId,[string]$AutomationId,[string]$Name = '') 
                 if (!$control -and $Name) {
                     $control = $window.FindFirst([System.Windows.Automation.TreeScope]::Subtree, $nameFilter)
                 }
-                # A non-interactive runner can mark its entire desktop offscreen.
-                # Require an enabled control and exercise its actual UIA pattern.
-                if ($control -and $control.Current.IsEnabled) {
+                if ($control -and $control.Current.IsEnabled -and !$control.Current.IsOffscreen) {
                     Write-Host "Found $AutomationId $($control.Current.Name)"
                     return $control
                 }
@@ -55,28 +53,37 @@ function Wait-Element([int]$ProcessId,[string]$AutomationId,[string]$Name = '') 
     throw "Timeout waiting for $AutomationId"
 }
 
+# WinForms toolbar Invoke can block while its modal dialog is open.
+# Keep the client free to drive that dialog and verify the resulting window.
+$pending = New-Object System.Collections.ArrayList
 function Invoke-Button($Control) {
-    $Control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $pattern = $Control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $client = [PowerShell]::Create()
+    $null = $client.AddScript('param($p) $p.Invoke()').AddArgument($pattern)
+    $null = $pending.Add(@{Client=$client; Result=$client.BeginInvoke()})
 }
 
 # UI Automation must see the real main window on the disposable runner.
 $proc = [Diagnostics.Process]::Start($exe)
 foreach ($expected in 'On','Off','On') {
     $null = Wait-Element $proc.Id 'uninstallerObjectListView'
-    $button = Wait-Element $proc.Id 'toolStripButton7' 'Settings'
     if ($expected -eq 'On' -and !(Test-Path "$stage\checked")) {
         $other = Start-Process $exe -WorkingDirectory $stage -WindowStyle Hidden -PassThru
         if (!$other.WaitForExit(20000) -or $proc.HasExited) { throw 'Second instance failed' }
         Set-Content "$stage\checked" 'checked'
     }
-    Invoke-Button $button
-    $tab = Wait-Element $proc.Id 'tabPageInterface' 'Interface'
+    Invoke-Button (Wait-Element $proc.Id 'toolStripButton7' 'Settings')
+    $tab = Wait-Element $proc.Id 'InterfaceTab' 'Interface'
     $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     $box = Wait-Element $proc.Id 'checkBoxDarkMode'
     $toggle = $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
     if ($toggle.Current.ToggleState.ToString() -ne $expected) { throw 'Unexpected preference' }
     $final = $expected -eq 'On' -and (Test-Path "$stage\second")
     if (!$final) { $toggle.Toggle() }
+    if (!$final) {
+        Start-Sleep -Milliseconds 500
+        if ($toggle.Current.ToggleState.ToString() -eq $expected) { throw 'Checkbox did not toggle' }
+    }
     Invoke-Button (Wait-Element $proc.Id 'button2' 'Close')
     if ($final) {
         Start-Sleep -Seconds 1
@@ -92,6 +99,11 @@ foreach ($expected in 'On','Off','On') {
         $proc = Get-Process BCUninstaller -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
     }
     if (!$proc) { throw 'Relaunch failed' }
+    Write-Host "Relaunched as $($proc.Id)"
+}
+foreach ($call in $pending) {
+    if (!$call.Result.AsyncWaitHandle.WaitOne(15000)) { throw 'Modal Invoke did not finish' }
+    $call.Client.Dispose()
 }
 if (([xml](Get-Content $config -Raw)).Settings.WindowUseDarkMode -ne 'True') { throw 'Final preference missing' }
 Write-Host 'Elevated app host, single instance, accessible toggle and two restarts passed.'
