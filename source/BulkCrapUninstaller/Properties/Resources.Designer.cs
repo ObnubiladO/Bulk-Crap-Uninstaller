@@ -677,7 +677,7 @@ namespace BulkCrapUninstaller.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to https://twitter.com/intent/tweet?text=Check+out+this+cool+uninstaller+that+I+found!+sourceforge.net/projects/bulk-crap-uninstaller/.
+        ///   Looks up a localized string similar to https://twitter.com/intent/tweet?text=BCU+Dark+https://github.com/ObnubiladO/Bulk-Crap-Uninstaller.
         /// </summary>
         internal static string TwitterLink {
             get {

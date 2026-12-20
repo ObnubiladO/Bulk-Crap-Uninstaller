@@ -34,6 +34,8 @@ namespace BulkCrapUninstaller.Forms
             InitializeComponent();
 
             if (DesignMode) return;
+            // The upstream review page does not cover this fork.
+            buttonRate.Visible = false;
 
             Settings.Default.SettingBinder.BindControl(checkBoxNeverShow, x => x.MiscFeedbackNagNeverShow, this);
             Settings.Default.SettingBinder.SendUpdates(this);

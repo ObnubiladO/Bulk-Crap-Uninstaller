@@ -20,7 +20,8 @@ namespace UninstallTools.Uninstaller
     {
         private readonly object _operationLock = new();
         private int _concurrentUninstallerCount = 1;
-        private bool _finished;
+        private volatile bool _finished;
+        private volatile bool _aborted;
         private Thread _workerThread;
 
         /// <exception cref="ArgumentNullException"><paramref name="taskList" /> is null.</exception>
@@ -47,7 +48,7 @@ namespace UninstallTools.Uninstaller
             Aborted = false;
         }
 
-        public bool Aborted { get; set; }
+        public bool Aborted { get => _aborted; set => _aborted = value; }
         public BulkUninstallConfiguration Configuration { get; }
 
         public bool Finished
@@ -148,13 +149,17 @@ namespace UninstallTools.Uninstaller
                 {
                     do
                     {
-                        if (Aborted)
-                        {
-                            AllUninstallersList.ForEach(x => x.SkipWaiting(false));
-                            break;
-                        }
+                        if (Aborted) break;
                         Thread.Sleep(500);
                     } while (AllUninstallersList.Count(x => x.IsRunning) >= ConcurrentUninstallerCount);
+
+                    if (Aborted)
+                    {
+                        // Do not start another worker after a cancellation during the wait.
+                        AllUninstallersList.ForEach(x => x.SkipWaiting(false));
+                        Thread.Sleep(100);
+                        continue;
+                    }
 
                     var running =
                         AllUninstallersList.Where(x => x.CurrentStatus == UninstallStatus.Uninstalling).ToList();

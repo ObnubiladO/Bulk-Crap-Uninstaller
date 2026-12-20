@@ -47,6 +47,13 @@ jobs:
     - name: Package self-contained x64 binaries
       run: ./validation/Publish-Windows.ps1
 
+    - name: Check fixed, hidden, saved and fill columns at multiple scales
+      run: |
+        dotnet build validation/ColumnDpiCheck -c Release "-p:BcuOutputPath=$PWD\bin\package" -o bin/dpi
+        if ($LASTEXITCODE) { throw 'DPI checker build failed' }
+        dotnet bin/dpi/ColumnDpiCheck.dll
+        if ($LASTEXITCODE) { throw 'DPI checks failed' }
+
     - name: Verify install, reinstall, payload and uninstall
       run: ./validation/Test-Install.ps1
 

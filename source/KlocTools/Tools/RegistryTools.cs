@@ -100,7 +100,7 @@ namespace Klocman.Tools
         }
 
         /// <summary>
-        ///     Export all of the supplied keys to a .reg file using Regedit
+        ///     Export the supplied registry keys to a .reg file
         /// </summary>
         /// <param name="outputFileName"></param>
         /// <param name="registryPaths"></param>
@@ -159,7 +159,24 @@ namespace Klocman.Tools
         /// <exception cref="IOException">Registry export failed because of filesystem or permission error. </exception>
         public static void ExportRegistry(string outputFileName, string registryPath)
         {
-            RunRegeditCommand($"/e \"{outputFileName}\" \"{registryPath}\"");
+            // reg.exe exports independently, without closing an open Registry Editor.
+            var root = GetKeyRoot(registryPath, true);
+            if (root == HkuShortRootName) root = HkuShortRootName2;
+            var key = root + @"\" + StripKeyRoot(registryPath);
+            var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "reg.exe"))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                ArgumentList = { "export", key, outputFileName, "/y" }
+            };
+            using var exporter = Process.Start(info);
+            if (exporter == null || !exporter.WaitForExit(50000))
+            {
+                exporter?.Kill();
+                throw new IOException("Registry export did not finish.");
+            }
+            if (exporter.ExitCode != 0 || !File.Exists(outputFileName))
+                throw new IOException("Registry export failed for " + registryPath);
         }
 
         /// <summary>
@@ -423,7 +440,7 @@ namespace Klocman.Tools
 
             try
             {
-                RunRegeditCommand($"/e \"{tempFile}\" \"{registryPath}\"");
+                ExportRegistry(tempFile, registryPath);
                 return File.ReadAllLines(tempFile, Encoding.Unicode);
             }
             finally

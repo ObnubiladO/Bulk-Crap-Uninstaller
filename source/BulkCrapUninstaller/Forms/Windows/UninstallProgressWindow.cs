@@ -90,12 +90,6 @@ namespace BulkCrapUninstaller.Forms
 
             _settings.SendUpdates(this);
 
-            FormClosing += (sender, args) =>
-            {
-                if (args.CloseReason == CloseReason.WindowsShutDown && _settings.Settings.UninstallPreventShutdown)
-                    args.Cancel = true;
-            };
-
             FormClosed += (o, eventArgs) =>
             {
                 _settings.RemoveHandlers(this);
@@ -129,7 +123,7 @@ namespace BulkCrapUninstaller.Forms
             sleepTimer.Interval = 1000;
             sleepTimer.Tick += (sender, args) =>
             {
-                if (_currentTargetStatus.Finished && checkBoxFinishSleep.Checked)
+                if (_currentTargetStatus.Finished && !_currentTargetStatus.Aborted && checkBoxFinishSleep.Checked)
                 {
                     _sleepTimePassed++;
 
@@ -296,14 +290,18 @@ namespace BulkCrapUninstaller.Forms
         {
             if (_currentTargetStatus == null) return;
 
-            if (_currentTargetStatus.Finished || _currentTargetStatus.Aborted ||
-                e.CloseReason != CloseReason.UserClosing)
+            if (e.CloseReason == CloseReason.WindowsShutDown && _settings.Settings.UninstallPreventShutdown)
+            {
+                e.Cancel = true;
+                return;
+            }
+            if (_currentTargetStatus.Finished || e.CloseReason != CloseReason.UserClosing)
             {
                 _currentTargetStatus.Dispose();
                 return;
             }
 
-            if (MessageBoxes.TaskStopConfirmation(this) == MessageBoxes.PressedButton.Yes)
+            if (!_currentTargetStatus.Aborted && MessageBoxes.TaskStopConfirmation(this) == MessageBoxes.PressedButton.Yes)
             {
                 _currentTargetStatus.Aborted = true;
                 buttonClose.Enabled = false;

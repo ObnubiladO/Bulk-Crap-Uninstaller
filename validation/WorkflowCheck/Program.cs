@@ -116,6 +116,7 @@ internal static class Program
             form.Close();
         }
         Console.WriteLine($"Toggle OK, DPI={owner.DeviceDpi}");
+        Translations(owner);
         Wizard(owner);
         Leftovers(owner);
         Progress(owner);
@@ -149,7 +150,7 @@ internal static class Program
     private static void RegistryBackup()
     {
         var path = @"Software\BCUDark-Test-" + Guid.NewGuid().ToString("N");
-        using var root = Microsoft.Win32.Registry.CurrentUser;
+        var root = Microsoft.Win32.Registry.CurrentUser;
         var app = new ApplicationUninstallerEntry { DisplayName = "Disposable", RegistryPath = @"HKEY_CURRENT_USER\" + path };
         using (var key = root.CreateSubKey(path)) key.SetValue("Marker", "OnlyThisFixture");
         try
@@ -192,6 +193,7 @@ internal static class Program
         var entries = Enumerable.Range(1, 2000).Select(i => new BulkUninstallEntry(
             new ApplicationUninstallerEntry { DisplayName = "Fixture " + i }, false, UninstallStatus.Waiting)).ToArray();
         int start = 0;
+        long memory = 0;
         var sw = Stopwatch.StartNew();
         for (int i = 0; i < 12; i++)
         {
@@ -205,12 +207,45 @@ internal static class Program
                 Application.DoEvents();
                 form.Close();
             }
-            if (i == 1) start = Handles();
+            if (i == 1)
+            {
+                start = Handles();
+                memory = GC.GetTotalMemory(true);
+            }
         }
         int end = Handles();
         Console.WriteLine($"2000 rows x 36 refreshes, GDI {start}->{end}, elapsed {sw.Elapsed}");
         Check(end - start < 40, "GDI growth");
+        var retained = GC.GetTotalMemory(true) - memory;
+        Console.WriteLine($"Managed bytes retained after warmup: {retained}");
+        Check(retained < 16 * 1024 * 1024, "Unexpected managed memory growth");
 
+    }
+
+    private static void Translations(Form owner)
+    {
+        var original = Thread.CurrentThread.CurrentUICulture;
+        try
+        {
+            foreach (var culture in new[] { "de-DE", "fr-FR", "pl-PL", "ar-EG", "zh-Hans" })
+            {
+                Thread.CurrentThread.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+                using var form = new SettingsWindow();
+                if (culture == "ar-EG")
+                {
+                    form.RightToLeft = RightToLeft.Yes;
+                    form.RightToLeftLayout = true;
+                }
+                form.Show(owner);
+                Field<TabControl>(form, "tabControl").SelectedTab = Field<TabPage>(form, "tabPageInterface");
+                var box = Field<CheckBox>(form, "checkBoxDarkMode");
+                Check(box.Visible && box.Text.Length > 0 && !box.Text.StartsWith("Use dark mode"), culture + " toggle");
+                Check(box.AccessibilityObject.Name == box.Text && box.Focus() && box.Focused, culture + " accessible name and focus");
+                Check(box.Size.Width <= box.Parent.ClientSize.Width, culture + " toggle width");
+                form.Close();
+            }
+        }
+        finally { Thread.CurrentThread.CurrentUICulture = original; }
     }
 
     private static void Wizard(Form owner)
@@ -301,6 +336,7 @@ internal static class Program
         using var form = new JunkRemoveWindow(junk);
         form.Show(owner);
         var list = Field<ObjectListView>(form, "objectListViewMain");
+        Check(Field<OLVColumn>(form, "olvColumnSafety").Width == Math.Round(103 * list.DeviceDpi / 96d), "Confidence column DPI");
         var hide = Field<CheckBox>(form, "checkBoxHideLowConfidence");
         hide.Checked = false;
         Check(list.GetItemCount() == junk.Length, "Unfiltered leftovers");
@@ -358,12 +394,17 @@ internal static class Program
             form.GetType().GetField("_status", PrivateInstance)!.SetValue(form, queue);
             Field<CheckBox>(form, "checkBoxFinishSleep").Checked = false;
             form.Show(owner);
+            WaitFor(() => Field<BulkUninstallTask>(form, "_currentTargetStatus") == queue, "Progress OnShown");
             var reason = new System.Text.StringBuilder(256);
             uint length = 256;
             Check(ShutdownBlockReasonQuery(form.Handle, reason, ref length) && reason.Length > 0, "Shutdown block registered");
+            var shutdown = new FormClosingEventArgs(CloseReason.WindowsShutDown, false);
+            Invoke(form, "UninstallProgressWindow_FormClosing", form, shutdown);
+            Check(shutdown.Cancel && !queue.Finished, "Shutdown cancellation keeps task active");
             var list = Field<ObjectListView>(form, "objectListView1");
             var bar = Field<ProgressBar>(form, "progressBar1");
             WaitFor(() => list.GetItemCount() == entries.Length && bar.Value > 0, "Status rows");
+            Check(Field<OLVColumn>(form, "olvColumnStatus").Width == Math.Round(105 * list.DeviceDpi / 96d), "Status column DPI");
             list.ShowGroups = true;
             list.BuildGroups();
             Check(list.Groups.Count > 1, "Status groups");

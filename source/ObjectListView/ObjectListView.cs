@@ -5845,6 +5845,7 @@ namespace BrightIdeasSoftware
         {
             ObjectListViewState olvState = new ObjectListViewState();
             olvState.VersionNumber = 1;
+            olvState.ColumnDpi = _columnDpi;
             olvState.NumberOfColumns = AllColumns.Count;
             olvState.CurrentView = View;
 
@@ -5904,6 +5905,7 @@ namespace BrightIdeasSoftware
                 // columns to the new ones, so we just give up.
                 if (olvState == null || olvState.NumberOfColumns != AllColumns.Count)
                     return false;
+                InitializeColumnDpi();
                 if (olvState.SortColumn == -1)
                 {
                     PrimarySortColumn = null;
@@ -5917,7 +5919,7 @@ namespace BrightIdeasSoftware
                 for (int i = 0; i < olvState.NumberOfColumns; i++)
                 {
                     OLVColumn column = AllColumns[i];
-                    column.Width = (int)olvState.ColumnWidths[i];
+                    column.Width = AtDpi((int)olvState.ColumnWidths[i], olvState.ColumnDpi, _columnDpi);
                     column.IsVisible = (bool)olvState.ColumnIsVisible[i];
                     column.LastDisplayIndex = (int)olvState.ColumnDisplayIndicies[i];
                 }
@@ -5952,6 +5954,7 @@ namespace BrightIdeasSoftware
             public ArrayList ColumnIsVisible = new();
             public ArrayList ColumnDisplayIndicies = new();
             public ArrayList ColumnWidths = new();
+            public int ColumnDpi;
             // ReSharper restore FieldCanBeMadeReadOnly.Global
         }
 
@@ -9715,11 +9718,14 @@ namespace BrightIdeasSoftware
 
         void ISupportInitialize.BeginInit()
         {
+            _initializingColumns = true;
             Frozen = true;
         }
 
         void ISupportInitialize.EndInit()
         {
+            _initializingColumns = false;
+            if (IsHandleCreated) InitializeColumnDpi();
             if (RowHeight != -1)
             {
                 SmallImageList = SmallImageList;
@@ -10273,6 +10279,7 @@ namespace BrightIdeasSoftware
             //Debug.WriteLine("OnHandleCreated");
             base.OnHandleCreated(e);
 
+            InitializeColumnDpi();
             Invoke((MethodInvoker)OnControlCreated);
         }
 
@@ -11863,7 +11870,7 @@ namespace BrightIdeasSoftware
                 RefreshItem(listViewItem);
             }
 
-            AutoResizeColumns();
+            ScaleColumnWidths(deviceDpiNew);
 
             EndUpdate();
             ResumeLayout();

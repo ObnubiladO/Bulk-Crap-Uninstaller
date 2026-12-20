@@ -36,7 +36,9 @@ function Wait-Element([int]$ProcessId,[string]$AutomationId,[string]$Name = '') 
                 if (!$control -and $Name) {
                     $control = $window.FindFirst([System.Windows.Automation.TreeScope]::Subtree, $nameFilter)
                 }
-                if ($control -and $control.Current.IsEnabled -and !$control.Current.IsOffscreen) {
+                # A non-interactive runner can mark its entire desktop offscreen.
+                # Require an enabled control and exercise its actual UIA pattern.
+                if ($control -and $control.Current.IsEnabled) {
                     Write-Host "Found $AutomationId $($control.Current.Name)"
                     return $control
                 }
@@ -46,7 +48,7 @@ function Wait-Element([int]$ProcessId,[string]$AutomationId,[string]$Name = '') 
     foreach ($window in $windows) {
         Write-Host "Window $($window.Current.Name)"
         $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
-            Select-Object -First 35 | ForEach-Object { Write-Host "$($_.Current.AutomationId) $($_.Current.Name)" }
+            Select-Object -First 55 | ForEach-Object { Write-Host "$($_.Current.AutomationId) $($_.Current.Name) enabled=$($_.Current.IsEnabled) offscreen=$($_.Current.IsOffscreen)" }
     }
     throw "Timeout waiting for $AutomationId"
 }
@@ -58,6 +60,7 @@ function Invoke-Button($Control) {
 # UI Automation must see the real main window on the disposable runner.
 $proc = [Diagnostics.Process]::Start($exe)
 foreach ($expected in 'On','Off','On') {
+    $null = Wait-Element $proc.Id 'uninstallerObjectListView'
     $button = Wait-Element $proc.Id 'toolStripButton7' 'Settings'
     if ($expected -eq 'On' -and !(Test-Path "$stage\checked")) {
         $other = Start-Process $exe -WorkingDirectory $stage -WindowStyle Hidden -PassThru
