@@ -78,6 +78,11 @@ jobs:
         $delta = Compare-Object (Get-Content bin/workflow-dark/inventory.txt) (Get-Content bin/workflow-light/inventory.txt)
         if ($delta) { $delta; throw 'Inventories differ' }
 
+    - name: Check Windows high contrast on the disposable desktop
+      if: always() && !cancelled() && hashFiles('bin/workflow-dark/WorkflowCheck.dll') != ''
+      working-directory: bin/workflow-dark
+      run: dotnet WorkflowCheck.dll contrast
+
     - name: Exercise helper in both themes from a portable extraction
       run: |
         $stage = "$PWD\bin\smoke"

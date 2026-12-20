@@ -45,15 +45,18 @@ internal static class Program
         try
         {
             if (args.Length == 2 && args[0] == "--child") return Child(args[1]);
-            if (args.Length != 1 || args[0] is not ("dark" or "light")) return 2;
-            if (!File.Exists("WorkflowCheck.dll") || !File.Exists("BCUninstaller.dll") ||
-                File.Exists("BCUDark.settings") || !Path.GetFileName(Environment.CurrentDirectory).StartsWith("workflow-"))
-                throw new InvalidOperationException("Run in a fresh workflow-* package copy.");
+
             AssemblyLoadContext.Default.Resolving += (context, name) =>
             {
                 var path = Path.Combine(AppContext.BaseDirectory, name.Name + ".dll");
                 return File.Exists(path) ? context.LoadFromAssemblyPath(path) : null;
             };
+            if (args.Length == 1 && args[0] is "contrast" or "contrast-start")
+                return CheckContrast(args[0] == "contrast-start");
+            if (args.Length != 1 || args[0] is not ("dark" or "light")) return 2;
+            if (!File.Exists("WorkflowCheck.dll") || !File.Exists("BCUninstaller.dll") ||
+                File.Exists("BCUDark.settings") || !Path.GetFileName(Environment.CurrentDirectory).StartsWith("workflow-"))
+                throw new InvalidOperationException("Run in a fresh workflow-* package copy.");
             Run(args[0] == "dark");
             Console.WriteLine($"PASS {args[0]} checks={_checks}");
             return 0;
@@ -63,6 +66,66 @@ internal static class Program
             Console.Error.WriteLine(ex);
             return 1;
         }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ContrastState
+    {
+        public uint Size;
+        public uint Flags;
+        public IntPtr Scheme;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    private static extern bool SystemParametersInfo(uint action, uint size, ref ContrastState state, uint change);
+
+    private static int CheckContrast(bool launchUnderContrast)
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
+            throw new InvalidOperationException("Requires an isolated Windows runner");
+        Application.EnableVisualStyles();
+        var manager = Bcu.GetType("BulkCrapUninstaller.Theming.ThemeManager")!;
+        manager.GetMethod("Initialize", Static)!.Invoke(null, [true]);
+        bool Dark() => (bool)manager.GetProperty("IsEnabled", Static)!.GetValue(null)!;
+        using var owner = new Form { ShowInTaskbar = false, Opacity = 0 };
+        owner.Show();
+        using var dialog = Klocman.Forms.CustomMessageBox.Show(owner,
+            new Klocman.Forms.CmbBasicSettings("Fixture", "Heading", "Explanation", null, "Close"));
+        var heading = Field<Label>(dialog, "label1");
+        if (launchUnderContrast)
+        {
+            Check(SystemInformation.HighContrast && !Dark(), "Contrast must override dark preference at startup");
+            Check(heading.ForeColor.ToArgb() == SystemColors.WindowText.ToArgb(), "Contrast heading at startup");
+            return 0;
+        }
+        Check(!SystemInformation.HighContrast && Dark(), "Expected an ordinary runner desktop");
+        var state = new ContrastState { Size = (uint)Marshal.SizeOf<ContrastState>() };
+        Check(SystemParametersInfo(0x42, state.Size, ref state, 0), "Read contrast flags");
+        var original = state.Flags;
+        void Set(uint flags)
+        {
+            state.Flags = flags;
+            state.Scheme = IntPtr.Zero;
+            if (!SystemParametersInfo(0x43, state.Size, ref state, 2))
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        }
+        try
+        {
+            Set(original | 1);
+            WaitFor(() => SystemInformation.HighContrast && !Dark(), "Live contrast activation");
+            Check(heading.ForeColor.ToArgb() == SystemColors.WindowText.ToArgb(), "Live heading foreground");
+            using var child = Process.Start(new ProcessStartInfo("dotnet", "WorkflowCheck.dll contrast-start")
+                { UseShellExecute = false, CreateNoWindow = true })!;
+            WaitFor(() => child.HasExited, "Contrast startup process", 30);
+            Check(child.ExitCode == 0, "Contrast startup");
+        }
+        finally
+        {
+            Set(original);
+        }
+        WaitFor(() => !SystemInformation.HighContrast && Dark(), "Dark mode recovery");
+        Console.WriteLine("PASS contrast startup, live transition, heading and recovery");
+        return 0;
     }
 
     private static int Child(string mode)
@@ -398,6 +461,12 @@ internal static class Program
             form.GetType().GetField("_status", PrivateInstance)!.SetValue(form, queue);
             Field<CheckBox>(form, "checkBoxFinishSleep").Checked = false;
             form.Show(owner);
+            var early = new FormClosingEventArgs(CloseReason.UserClosing, false);
+            if (Field<BulkUninstallTask>(form, "_currentTargetStatus") == null)
+            {
+                Invoke(form, "UninstallProgressWindow_FormClosing", form, early);
+                Check(early.Cancel && !queue.Finished, "Queue protected before OnShown");
+            }
             WaitFor(() => Field<BulkUninstallTask>(form, "_currentTargetStatus") == queue, "Progress OnShown");
             var reason = new System.Text.StringBuilder(256);
             uint length = 256;

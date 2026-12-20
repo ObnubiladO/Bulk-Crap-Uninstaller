@@ -288,11 +288,15 @@ namespace BulkCrapUninstaller.Forms
 
         private void UninstallProgressWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (_currentTargetStatus == null) return;
-
             if (e.CloseReason == CloseReason.WindowsShutDown && _settings.Settings.UninstallPreventShutdown)
             {
                 e.Cancel = true;
+                return;
+            }
+            if (_currentTargetStatus == null)
+            {
+                // A close request can arrive before OnShown has bound the running task.
+                e.Cancel = e.CloseReason == CloseReason.UserClosing && _status is { Finished: false };
                 return;
             }
             if (_currentTargetStatus.Finished || e.CloseReason != CloseReason.UserClosing)

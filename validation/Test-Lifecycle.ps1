@@ -53,14 +53,33 @@ function Wait-Element([int]$ProcessId,[string]$AutomationId,[string]$Name = '') 
     throw "Timeout waiting for $AutomationId"
 }
 
-# WinForms toolbar Invoke can block while its modal dialog is open.
-# Keep the client free to drive that dialog and verify the resulting window.
-$pending = New-Object System.Collections.ArrayList
+# WinForms toolbar Invoke holds the UIA provider while its modal dialog is open.
+# Post the click to the visible control and observe the resulting dialog via UIA.
+Add-Type -AssemblyName WindowsBase
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class WindowClick {
+    [StructLayout(LayoutKind.Sequential)] public struct Point { public int x, y; }
+    [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr hwnd, ref Point p);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr wp, IntPtr lp);
+    public static void Click(int x, int y, int processId) {
+        var p = new Point { x = x, y = y };
+        var h = WindowFromPoint(p);
+        uint owner;
+        GetWindowThreadProcessId(h, out owner);
+        if (owner != processId || !ScreenToClient(h, ref p)) throw new Exception("Target obscured");
+        var pos = new IntPtr((p.y << 16) | (p.x & 65535));
+        if (!PostMessage(h, 0x200, IntPtr.Zero, pos) || !PostMessage(h, 0x201, new IntPtr(1), pos)
+            || !PostMessage(h, 0x202, IntPtr.Zero, pos)) throw new Exception("Click failed");
+    }
+}
+'@
 function Invoke-Button($Control) {
-    $pattern = $Control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-    $client = [PowerShell]::Create()
-    $null = $client.AddScript('param($p) $p.Invoke()').AddArgument($pattern)
-    $null = $pending.Add(@{Client=$client; Result=$client.BeginInvoke()})
+    $bounds = $Control.Current.BoundingRectangle
+    [WindowClick]::Click(($bounds.X + $bounds.Width/2), ($bounds.Y + $bounds.Height/2), $Control.Current.ProcessId)
 }
 
 # UI Automation must see the real main window on the disposable runner.
@@ -100,10 +119,6 @@ foreach ($expected in 'On','Off','On') {
     }
     if (!$proc) { throw 'Relaunch failed' }
     Write-Host "Relaunched as $($proc.Id)"
-}
-foreach ($call in $pending) {
-    if (!$call.Result.AsyncWaitHandle.WaitOne(15000)) { throw 'Modal Invoke did not finish' }
-    $call.Client.Dispose()
 }
 if (([xml](Get-Content $config -Raw)).Settings.WindowUseDarkMode -ne 'True') { throw 'Final preference missing' }
 Write-Host 'Elevated app host, single instance, accessible toggle and two restarts passed.'

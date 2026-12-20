@@ -71,9 +71,11 @@ namespace Klocman.Forms
                 }
             }
 
-            var headingColor = settings.HeadingColor ?? DefaultHeadingColor;
-            if (headingColor.HasValue)
-                label1.ForeColor = headingColor.Value;
+            var headingColor = settings.HeadingColor ?? DefaultHeadingColor ?? label1.ForeColor;
+            void UpdateHeading() => label1.ForeColor = SystemInformation.HighContrast
+                ? SystemColors.WindowText : headingColor;
+            SystemColorsChanged += (_, _) => UpdateHeading();
+            UpdateHeading();
 
             Text = settings.Title;
             label1.Text = settings.LargeHeading;

@@ -9,6 +9,13 @@ function Invoke-SetupCheck([string]$File, [string]$Extra) {
     $proc = Start-Process -FilePath $File -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART $Extra" -WindowStyle Hidden -PassThru
     if (!$proc.WaitForExit(120000) -or $proc.ExitCode -ne 0) { throw "Failed $File, exit $($proc.ExitCode)" }
 }
+# Refuse to overwrite an unrelated BCU installation, even in silent mode.
+$other = Join-Path (Split-Path $dir) 'Other'
+New-Item $other -ItemType Directory | Out-Null
+Set-Content "$other\BCUninstaller.exe" 'original'
+$blocked = Start-Process -FilePath $setup -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="' + $other + '"') -WindowStyle Hidden -PassThru
+if (!$blocked.WaitForExit(60000) -or $blocked.ExitCode -eq 0 -or (Test-Path $key) -or
+    (Get-Content "$other\BCUninstaller.exe") -ne 'original') { throw 'Failed to protect unrelated installation' }
 foreach ($pass in 1,2) {
     Invoke-SetupCheck $setup ('/DIR="' + $dir + '"')
     $installed = Get-ItemProperty -LiteralPath $key
