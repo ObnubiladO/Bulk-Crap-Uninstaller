@@ -59,8 +59,6 @@ jobs:
 
     - name: Test elevated app host and UI Automation toggle
       shell: powershell
-      continue-on-error: true
-      id: lifecycle
       run: ./validation/Test-Lifecycle.ps1
 
     - name: Exercise workflows against both fresh portable copies
@@ -78,10 +76,6 @@ jobs:
         }
         $delta = Compare-Object (Get-Content bin/workflow-dark/inventory.txt) (Get-Content bin/workflow-light/inventory.txt)
         if ($delta) { $delta; throw 'Inventories differ' }
-
-    - name: Require elevated lifecycle check
-      if: steps.lifecycle.outcome != 'success'
-      run: throw 'Elevated lifecycle failed'
 
     - name: Exercise helper in both themes from a portable extraction
       run: |

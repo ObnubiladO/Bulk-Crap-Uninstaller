@@ -684,6 +684,11 @@ namespace BrightIdeasSoftware
             if (!disposing)
                 return;
 
+            // A form can be opened and closed before the next idle event.
+            // Do not keep its rows alive or resize columns after disposal.
+            if (hasIdleHandler) Application.Idle -= HandleApplicationIdle;
+            if (hasResizeColumnsHandler) Application.Idle -= HandleApplicationIdleResizeColumns;
+
             foreach (GlassPanelForm glassPanel in glassPanels)
             {
                 glassPanel.Unbind();

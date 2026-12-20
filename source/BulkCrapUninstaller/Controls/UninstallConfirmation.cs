@@ -14,6 +14,9 @@ namespace BulkCrapUninstaller.Forms
         {
             InitializeComponent();
 
+            // WinForms' standard dark button retains a GDI handle per painted view.
+            if (Theming.ThemeManager.IsEnabled) buttonSmartSort.FlatStyle = FlatStyle.Flat;
+
             olvColumnEnabled.Renderer = new Theming.ContrastCheckStateRenderer();
             olvColumnQuiet.Renderer = new Theming.ContrastCheckStateRenderer();
 

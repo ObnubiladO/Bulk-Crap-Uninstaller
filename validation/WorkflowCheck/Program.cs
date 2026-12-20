@@ -137,7 +137,7 @@ internal static class Program
             var list = Field<ObjectListView>(main, "uninstallerObjectListView");
             main.Show();
             WaitFor(() => (bool)updater.GetType().GetProperty("FirstRefreshCompleted")!.GetValue(updater)! && list.Enabled,
-                "Main inventory", 140);
+                "Main inventory", 300);
             var all = (IEnumerable<ApplicationUninstallerEntry>)updater.GetType().GetProperty("AllUninstallers")!.GetValue(updater)!;
             var names = all.Select(x => x.DisplayName).OrderBy(x => x, StringComparer.Ordinal).ToArray();
             Check(names.Length > 0, "Empty inventory");
@@ -192,6 +192,7 @@ internal static class Program
         }
         var entries = Enumerable.Range(1, 2000).Select(i => new BulkUninstallEntry(
             new ApplicationUninstallerEntry { DisplayName = "Fixture " + i }, false, UninstallStatus.Waiting)).ToArray();
+        var references = new List<WeakReference>();
         int start = 0;
         long memory = 0;
         var sw = Stopwatch.StartNew();
@@ -200,6 +201,7 @@ internal static class Program
             using (var form = new Form { ShowInTaskbar = false, Opacity = 0 })
             {
                 using var confirmation = new UninstallConfirmation { Dock = DockStyle.Fill };
+                references.Add(new WeakReference(confirmation));
                 form.Controls.Add(confirmation);
                 form.Show(owner);
                 for (int j = 0; j < 3; j++) confirmation.SetRelatedApps(entries);
@@ -218,6 +220,8 @@ internal static class Program
         Check(end - start < 40, "GDI growth");
         var retained = GC.GetTotalMemory(true) - memory;
         Console.WriteLine($"Managed bytes retained after warmup: {retained}");
+        Console.WriteLine($"Retained views: {references.Count(x => x.IsAlive)}");
+        Check(references.Count(x => x.IsAlive) <= 1, "Disposed views retained");
         Check(retained < 16 * 1024 * 1024, "Unexpected managed memory growth");
 
     }

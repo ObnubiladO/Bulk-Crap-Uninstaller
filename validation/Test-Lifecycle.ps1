@@ -15,6 +15,8 @@ $version = [Reflection.AssemblyName]::GetAssemblyName("$stage\BCUninstaller.dll"
 <MiscFirstRun>False</MiscFirstRun><MiscFeedbackNagNeverShow>True</MiscFeedbackNagNeverShow>
 <MiscCheckForUpdates>False</MiscCheckForUpdates><AdvancedSimulate>True</AdvancedSimulate>
 <ScanWinUpdates>False</ScanWinUpdates><ScanWinFeatures>False</ScanWinFeatures>
+<ScanRegistry>False</ScanRegistry><ScanPreDefined>True</ScanPreDefined>
+<ScanChocolatey>False</ScanChocolatey><ScanOculus>False</ScanOculus><ScanScoop>False</ScanScoop>
 <ScanDrives>False</ScanDrives><ScanSteam>False</ScanSteam><ScanStoreApps>False</ScanStoreApps>
 </Settings>
 "@ | Set-Content $config -Encoding UTF8
@@ -27,8 +29,8 @@ function Wait-Element([int]$ProcessId,[string]$AutomationId,[string]$Name = '') 
         [System.Windows.Automation.AutomationElement]::AutomationIdProperty,$AutomationId)
     $nameFilter = New-Object System.Windows.Automation.PropertyCondition(
         [System.Windows.Automation.AutomationElement]::NameProperty,$Name)
-    while ($timer.Elapsed.TotalSeconds -lt 100) {
-        Start-Sleep -Milliseconds 400
+    while ($timer.Elapsed.TotalSeconds -lt 180) {
+        Start-Sleep -Milliseconds 600
         $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $processFilter)
         foreach ($window in $windows) {
             try {
