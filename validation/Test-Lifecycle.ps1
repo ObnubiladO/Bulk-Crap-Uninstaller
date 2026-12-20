@@ -65,21 +65,41 @@ public static class WindowClick {
     [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr hwnd, ref Point p);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr wp, IntPtr lp);
-    public static void Click(int x, int y, int processId) {
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr hwnd, uint flag);
+    public static bool TryClick(int x, int y, int processId, IntPtr target) {
         var p = new Point { x = x, y = y };
         var h = WindowFromPoint(p);
         uint owner;
         GetWindowThreadProcessId(h, out owner);
-        if (owner != processId || !ScreenToClient(h, ref p)) throw new Exception("Target obscured");
+        if (owner != processId || h != target) {
+            GetWindowThreadProcessId(target, out owner);
+            if (owner == processId) SetForegroundWindow(GetAncestor(target, 2));
+            return false;
+        }
+        if (!ScreenToClient(h, ref p)) return false;
         var pos = new IntPtr((p.y << 16) | (p.x & 65535));
         if (!PostMessage(h, 0x200, IntPtr.Zero, pos) || !PostMessage(h, 0x201, new IntPtr(1), pos)
             || !PostMessage(h, 0x202, IntPtr.Zero, pos)) throw new Exception("Click failed");
+        return true;
     }
 }
 '@
 function Invoke-Button($Control) {
-    $bounds = $Control.Current.BoundingRectangle
-    [WindowClick]::Click(($bounds.X + $bounds.Width/2), ($bounds.Y + $bounds.Height/2), $Control.Current.ProcessId)
+    # ToolStrip items share the toolbar HWND. Wait for the intended window to
+    # become unobscured after startup rather than clicking a transient overlay.
+    $native = $Control
+    while (!$native.Current.NativeWindowHandle) {
+        $native = [System.Windows.Automation.TreeWalker]::RawViewWalker.GetParent($native)
+        if (!$native -or $native.Current.ProcessId -ne $Control.Current.ProcessId) { throw 'No target window' }
+    }
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        $bounds = $Control.Current.BoundingRectangle
+        if ([WindowClick]::TryClick(($bounds.X + $bounds.Width/2), ($bounds.Y + $bounds.Height/2),
+                $Control.Current.ProcessId, [IntPtr]$native.Current.NativeWindowHandle)) { return }
+    }
+    throw "Target still obscured: $($Control.Current.Name)"
 }
 
 # UI Automation must see the real main window on the disposable runner.

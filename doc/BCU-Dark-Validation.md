@@ -1,0 +1,27 @@
+# BCU Dark 6.3.1 validation
+
+The independent release line starts from the BCU 6.3 theme proposal at `8af9ff1`. Its distribution target is Windows x64. New profiles start dark. Settings → Interface changes the preference for the next process. Historical switches in the [original checklist](NativeDarkMode-Checklist.md) belong to earlier prototypes.
+
+## Release procedure
+
+1. Start with a clean checkout. Use the [Windows workflow](../.github/workflows/ci.yaml) on a disposable, elevated runner. The lifecycle, installation, registry and contrast checks change that machine. Never run these steps on a personal desktop or point the removal tests at installed programs.
+2. Require the tests and package checks to pass on the release commit. Full Visual Studio MSBuild generates the COM wrappers. The workflow currently runs pinned actions using the runner’s Node 24 compatibility mode. Review the action pins before the next release. The Windows Update COM importer can emit MSB3305 for the pointer-valued ParentHwnd property. WinUpdateHelper doesn't use that property. Optional Windows Update removal is outside this test run.
+3. Distribute the ZIP and installer from the same CI artifact. Check archive contents, embedded version, installer payload and SHA-256 digests. Publish both files with SHA256SUMS.txt under a tag of the form `bcu-dark-v6.3.1`. The update checker follows this fork's latest release and accepts versioned fork tags.
+4. Both distributions bundle .NET 10. Rebuild and redistribute to service the private runtime. Installing a newer system runtime alone doesn't update these copies. The target and installer floor is Windows build 18362. This technical minimum does not establish support on every OS version.
+
+## Automated coverage
+
+- The unit job checks actual test results, including generated helper commands, update parsing, ratings, restore workflow decisions and queue handling. Packaging checks all nine published projects, runtime, COM interop, localization and license files. The installer check compares installed hashes to the portable payload, tests reinstall and uninstall with a settings sentinel and rejects a different BCU installation.
+- The lifecycle check uses the extracted elevated app host with en-US settings and reduced scans. It starts a second instance, reads and toggles the accessible checkbox, accepts two restarts, checks dark → light → dark and exits. Full inventory comparison runs separately in two clean extractions with default scan sources. It compares all discovered names, including hidden rows. Optional scanners and unavailable stores are outside that comparison.
+- WorkflowCheck drives the real forms and queue with disposable targets. It checks related entries, exclusions after sorting and Back, running-process detection, totals, all status groups, progress recreation and selection, completion, walk-away and shutdown handling. Worker tests use inert child processes for concurrent quiet and interactive requests, retry, skip, cancellation and termination.
+- Leftover tests exercise confidence thresholds, filtering, details, warnings, backup failure, directory discovery and a temporary HKCU key with a real export and deletion. [Helper tests](../validation/NativeDarkHelperCheck/README.md) check the file tree, selection, progress rendering and deletion of a disposable directory while preserving its sibling. No installed user application is a test target.
+- The stress test refreshes 2,000 entries 36 times and checks managed retention, GDI handles and disposed views. ColumnDpiCheck covers 100%, 125%, 150% and 200% sizing calculations, saved and hidden columns and repeated changes. WorkflowCheck verifies focus, accessible name and width of the toggle in German, French, Polish, Arabic RTL and Simplified Chinese.
+- The contrast test switches Windows high contrast on the runner, verifies the heading and active theme, starts another process under contrast and restores the original flags before checking recovery.
+
+## Additional evidence and limits
+
+On Windows 11 build 26100 at 200% with .NET 10.0.16 the local Release run passed 70 unit tests, 92 dark and 91 light workflow checks. The warmed list refresh test finished in about four seconds with stable GDI counts (169 dark and 149 light). The local replay of earlier integration, repair and helper probes passed 475 assertions. These local runs use the app assemblies and disposable fixtures. See the [CI history](https://github.com/ObnubiladO/Bulk-Crap-Uninstaller/actions/workflows/ci.yaml?query=branch%3Abcu-dark) for packaged runs.
+
+Windows 10 hardware, moving live windows between differently scaled displays, every contrast palette, spoken screen-reader output, every translation and every secondary window remain manual coverage gaps. Additional verification would require a disposable client with System Restore enabled and safe sleep/shutdown testing. The suite checks cancellation and shutdown registration without suspending the machine or creating a restore point. Stress results apply to the exercised views. A separate rapid creation loop for standard dark WinForms buttons showed GDI growth, so the frequently recreated sort button uses managed flat painting. Check handle counts when extending this to other views.
+
+Native dialogs, embedded legacy HTML and third-party uninstallers can retain their own appearance. The [surface audit](NativeDarkMode-SurfaceAudit.md) and [historical handoff](NativeDarkMode-Handoff.md) record earlier manual investigations.

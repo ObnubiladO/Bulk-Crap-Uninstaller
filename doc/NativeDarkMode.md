@@ -1,5 +1,7 @@
 # Experimental native dark-mode integration
 
+> Historical upstream proposal and test notes. See the [BCU Dark validation guide](BCU-Dark-Validation.md) for the independent fork, current packaging and test scope.
+
 This patch consolidates the Windows Forms adapters investigated against BCU's real
 main window, Properties, Settings, uninstall wizard, progress and leftover review.
 Dark mode remains opt-in through the Interface settings, while the solution now

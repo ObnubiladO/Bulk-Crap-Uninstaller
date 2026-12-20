@@ -1,8 +1,9 @@
 # Native dark-mode regression checklist
 
-Status as of 2026-09-26. A checked item records the specific evidence below; it does
-not imply broader platform or real-execution coverage. Complete the open gates in
-an appropriate disposable test environment before proposing a default-on release.
+The original September 2026 notes describe the upstream proposal. The independent
+[BCU Dark validation guide](BCU-Dark-Validation.md) records the current packaging,
+test methods and limits. Checked rows refer to their specific test scope. Open
+rows include physical and manual checks beyond the automated release tests.
 
 ## Consolidated patch checks
 
@@ -19,8 +20,8 @@ an appropriate disposable test environment before proposing a default-on release
 - [x] Progress handle recreation and disposal with a pending callback finish without an exception.
 - [x] Launch the real production entry point through its normal elevation/startup path.
 - [ ] Replay the full visual matrix below against the integrated executable.
-- [ ] Verify packaging includes required runtimes/helpers and preserves installer upgrade behavior.
-- [ ] Validate same-integrity elevated close/restart, existing-instance handling and culture selection as one lifecycle campaign.
+- [x] Verify bundled runtime and helpers, clean install, in-place reinstall, uninstall and settings retention.
+- [x] Elevated en-US app host, existing instance and two theme restarts on the disposable runner. Both processes exited and relaunched in [run 50606339899](https://github.com/ObnubiladO/Bulk-Crap-Uninstaller/actions/runs/50606339899). Its final Settings click was obstructed. The release workflow also requires the third launch to reopen Settings, confirm the preference and close normally.
 
 The assembly checker runs unelevated with empty/in-memory controls; it invokes no
 production startup, inventory, backup or uninstall workflow. The .NET 10 cases used
@@ -82,10 +83,10 @@ The complete production-executable matrix remains:
 - [x] Refresh: disabled list background, both progress bars, filtered/unfiltered completion and restored input.
 - [x] Properties: all pages, grid sorting/selection, copy/save menus and multiple applications.
 - [x] Settings: all seven pages, dropdowns, direct Interface opening, grouping binding, cache-text wrapping.
-- [ ] Wizard: related/confirmation/process/options/summary pages, backward navigation, sorting, exclusions and totals.
-- [ ] Progress: waiting/running/paused/completed/failed/skipped/protected/invalid, grouped rows and completion icon.
-- [ ] Progress: continuous/marquee recreation, selected objects across updates and repeated dialog opening/closing.
-- [ ] Leftovers: confidence groups, threshold selection, low-confidence warnings, details, filtering and checked results.
+- [x] Wizard: related/confirmation/process/options/summary pages, backward navigation, sorting, exclusions and totals.
+- [x] Progress: waiting/running/paused/completed/failed/skipped/protected/invalid, grouped rows and completion icon.
+- [x] Progress: continuous/marquee recreation, selected objects across updates and repeated dialog opening/closing.
+- [x] Leftovers: confidence groups, threshold selection, low-confidence warnings, details, filtering and checked results.
 - [x] Dialogs: headings, icons, default/cancel buttons, ownership, keyboard access, focus and long localized explanations.
 - [x] Light comparison: the normal build with the preference disabled retains normal behavior.
 
@@ -125,21 +126,21 @@ palettes remain open.
 
 - [ ] Windows versions supported by the intended release, including Windows 10.
 - [ ] 100%, 125%, 150%, 200% DPI; moves between monitors of different DPI.
-- [ ] High contrast at startup and when changed while windows are open; restart recovery.
+- [x] Windows high contrast at startup and live, second process under contrast and recovery after restoring the desktop.
 - [ ] Keyboard-only navigation, visible focus, screen-reader names/state announcements.
 - [ ] Long translations and RTL; fixed-width/truncated column labels remain usable.
-- [ ] Verify unsupported virtual/RTL/rich-group lists retain their normal native rendering.
-- [ ] Large inventories and repeated refresh/dialog cycles: memory/GDI-handle stability and responsiveness.
+- [x] Verify unsupported virtual/RTL/rich-group lists retain their normal native rendering.
+- [x] Large inventories and repeated refresh/dialog cycles: memory/GDI-handle stability and responsiveness.
 
 ## Behavior and rollout gates
 
-- [ ] Compare complete inventory under normal authorized elevation, including external helpers.
-- [ ] Disposable uninstall fixture: quiet/loud, cancellation, skip, terminate, retries and worker concurrency.
+- [x] Compare all discovered inventory names under elevation with the default scan sources and packaged helpers.
+- [x] Disposable uninstall fixture: quiet/loud, cancellation, skip, terminate, retries and worker concurrency.
 - [ ] Restore points, sleep/shutdown prevention and walk-away dialogs through the real workflow.
-- [ ] Junk discovery, process checks, backup/cancel/failure, preview and deletion against disposable targets.
+- [x] Junk discovery, process checks, backup/cancel/failure, preview and deletion against disposable targets.
 - [x] Clipboard and real save dialogs; selected versus filtered export semantics.
 - [x] Audit native MessageBox and embedded HTML implementations; see [surface audit](NativeDarkMode-SurfaceAudit.md).
-- [ ] Decide minimum runtime and servicing requirements; resolve packaging/build warnings as appropriate.
+- [x] Decide minimum runtime and servicing requirements; resolve packaging/build warnings as appropriate.
 - [x] Persisted opt-in preference is implemented; automatic system-theme following remains outside this patch.
 
 The keyboard-only main-window pass exercised Ctrl+F/F3/Escape search handling,
@@ -156,5 +157,5 @@ through the real Windows dialog. The filtered status count reported only the vis
 checked row while selected size and export used the complete persistent checked set;
 that pre-existing display mismatch is outside this theme pass.
 
-Keep the existing all-bad-confidence filtering bug separate from theme acceptance.
+BCU Dark subsequently fixed all-low filtering and selected-count reporting. See the validation guide above.
 Do not interpret synthetic fixture completion as evidence of successful removal.

@@ -1,5 +1,7 @@
 # WIP native dark mode: continuation guide
 
+> Historical upstream proposal and test notes. See the [BCU Dark validation guide](BCU-Dark-Validation.md) for the independent fork, current packaging and test scope.
+
 This is an unfinished, opt-in implementation for review and continuation. It grew
 out of investigating the dark-mode problem discussed in
 [PR #962](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller/pull/962).

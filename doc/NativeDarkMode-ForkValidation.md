@@ -1,5 +1,7 @@
 # Fork validation on BCU v6.3
 
+> Historical upstream proposal and test notes. See the [BCU Dark validation guide](BCU-Dark-Validation.md) for the independent fork, current packaging and test scope.
+
 This pass was run on 2026-09-26 against `integration/native-dark` at
 `8d2890b`, based on upstream `30da609` and BCU v6.3. The host was Windows 11
 24H2 build 26100.9457 at the existing 200% display configuration, with .NET
